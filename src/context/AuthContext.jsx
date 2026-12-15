@@ -1,12 +1,8 @@
-// Global Authentication & User State Context - NextOffer
-// Designed for B.Tech CSE Project Evaluation II
-// Demonstrates:
-// 1. React Context API (createContext, useContext, Provider)
-// 2. State Architecture: Global State (User Session, Theme) vs Local State (Form inputs, Modals)
-// 3. Avoiding Prop Drilling across nested layout components
+// Global Authentication & Theme Context
 
-import React, { createContext, useContext, useState, useMemo, useCallback, useEffect } from "react";
+import React, { createContext, useContext, useState, useMemo, useCallback, useRef } from "react";
 import { useLocalStorage, useTheme, getTodayDateString } from "../hooks";
+import { hashPasswordClient, verifyPasswordClient } from "../utils/validationUtils";
 
 // Storage keys
 export const USERS_STORAGE_KEY = "nextoffer_users_list";
@@ -55,14 +51,16 @@ export function useAuth() {
 
 // Provider Component wrapping the app tree
 export function AuthProvider({ children }) {
-  // Theme state: 'dark' or 'light'
-  const [theme, toggleTheme] = useTheme();
+  // Theme state: 'dark' | 'light'
+  const [theme, toggleTheme, themePreference, setThemePreference] = useTheme();
 
   // Active student session email in localStorage
   const [currentEmail, setCurrentEmail] = useLocalStorage(SESSION_STORAGE_KEY, null);
 
   // Registered students list in localStorage
   const [users, setUsers] = useState(() => loadUsersFromStorage());
+  const usersRef = useRef(users);
+  usersRef.current = users;
 
   // Find active student user object
   const currentUser = useMemo(() => {
@@ -70,57 +68,91 @@ export function AuthProvider({ children }) {
     return users.find((u) => u.email.toLowerCase() === currentEmail.toLowerCase()) || null;
   }, [users, currentEmail]);
 
-  // Synchronize state and localStorage when user profile updates
+  // Synchronize state and localStorage when user profile updates (matches by id first so email edits persist safely)
   const updateUser = useCallback((updatedUser) => {
-    setUsers((prevUsers) => {
-      const updatedList = prevUsers.map((u) =>
-        u.email.toLowerCase() === updatedUser.email.toLowerCase() ? updatedUser : u
-      );
-      saveUsersToStorage(updatedList);
-      return updatedList;
-    });
-  }, []);
+    if (!updatedUser) return;
+    const prevUsers = usersRef.current;
+    const matchIndex = prevUsers.findIndex((u) =>
+      updatedUser.id && u.id
+        ? u.id === updatedUser.id
+        : u.email.toLowerCase() === (updatedUser.email || "").toLowerCase()
+    );
+    if (matchIndex === -1) return;
 
-  // Login handler
+    const existingUser = prevUsers[matchIndex];
+    const candidateEmail = (updatedUser.email || existingUser.email || "").trim().toLowerCase();
+    const emailTakenByOther = prevUsers.some(
+      (u, idx) => idx !== matchIndex && u.email.toLowerCase() === candidateEmail
+    );
+
+    const safeUser = emailTakenByOther
+      ? {
+          ...updatedUser,
+          email: existingUser.email,
+          profile: updatedUser.profile
+            ? { ...updatedUser.profile, email: existingUser.email }
+            : updatedUser.profile
+        }
+      : updatedUser;
+
+    const updatedList = prevUsers.map((u, idx) => (idx === matchIndex ? safeUser : u));
+    usersRef.current = updatedList;
+    saveUsersToStorage(updatedList);
+    setUsers(updatedList);
+
+    if (existingUser.email.toLowerCase() !== safeUser.email.toLowerCase()) {
+      setCurrentEmail((prevSessionEmail) =>
+        prevSessionEmail && prevSessionEmail.toLowerCase() === existingUser.email.toLowerCase()
+          ? safeUser.email
+          : prevSessionEmail
+      );
+    }
+  }, [setCurrentEmail]);
+
+  // Login handler (uses generic invalid credentials message; preserves legacy account verification)
   const login = useCallback((email, password) => {
-    const normalized = email.trim().toLowerCase();
+    const normalized = String(email || "").trim().toLowerCase();
     const existing = users.find((u) => u.email.toLowerCase() === normalized);
 
-    if (!existing) {
-      return { success: false, error: "No account found with this email. Please sign up." };
+    if (!existing || !verifyPasswordClient(existing, password)) {
+      return { success: false, error: "Invalid email or password." };
     }
 
-    if (existing.password !== password) {
-      return { success: false, error: "Incorrect password. Please try again." };
-    }
-
-    // Update active practice date for streak tracking
+    // Update active practice date for streak tracking without mutating state object
     const today = getTodayDateString();
     const activeDates = new Set(existing.activeDates || []);
     activeDates.add(today);
-    existing.activeDates = Array.from(activeDates);
+    const updatedUser = {
+      ...existing,
+      activeDates: Array.from(activeDates)
+    };
 
-    updateUser(existing);
-    setCurrentEmail(existing.email);
-    return { success: true, user: existing };
+    updateUser(updatedUser);
+    setCurrentEmail(updatedUser.email);
+    return { success: true, user: updatedUser };
   }, [users, updateUser, setCurrentEmail]);
 
-  // Signup / registration handler
+  // Signup / registration handler (stores salted client digest instead of plaintext password)
   const signup = useCallback((newUserData) => {
-    const normalized = newUserData.email.trim().toLowerCase();
+    const normalized = String(newUserData.email || "").trim().toLowerCase();
     const existing = users.find((u) => u.email.toLowerCase() === normalized);
 
     if (existing) {
       return { success: false, error: "An account with this email already exists." };
     }
 
+    const salt = `s_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const passwordHash = hashPasswordClient(newUserData.password, salt);
+    const cleanName = String(newUserData.name || "").trim().replace(/\s+/g, " ");
+
     const newUser = {
       id: `user_${Date.now()}`,
-      name: newUserData.name.trim(),
+      name: cleanName,
       email: normalized,
-      password: newUserData.password,
+      passwordSalt: salt,
+      passwordHash,
       profile: {
-        name: newUserData.name.trim(),
+        name: cleanName,
         email: normalized,
         phone: (newUserData.phone || "").trim(),
         title: "Frontend Developer · Student Developer",
@@ -156,6 +188,7 @@ export function AuthProvider({ children }) {
     };
 
     const updated = [...users, newUser];
+    usersRef.current = updated;
     setUsers(updated);
     saveUsersToStorage(updated);
     setCurrentEmail(newUser.email);
@@ -177,9 +210,11 @@ export function AuthProvider({ children }) {
       signup,
       logout,
       theme,
-      toggleTheme
+      toggleTheme,
+      themePreference,
+      setThemePreference
     }),
-    [currentUser, users, updateUser, login, signup, logout, theme, toggleTheme]
+    [currentUser, users, updateUser, login, signup, logout, theme, toggleTheme, themePreference, setThemePreference]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

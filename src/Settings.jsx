@@ -1,27 +1,125 @@
-import React, { useEffect, useState } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
+import { useDispatch } from "react-redux";
+import { useLocation } from "react-router-dom";
 import { useAuth } from "./context/AuthContext";
 import { useTimeTracker } from "./hooks";
+import ThemeSettings from "./components/settings/ThemeSettings";
+import LearningPreferences from "./components/settings/LearningPreferences";
+import {
+  updateLearningGoals,
+  hydrateGoalsForUser
+} from "./store/slices/goalsSlice";
+import {
+  loadUserPreferences,
+  saveUserPreferences
+} from "./utils/settingsUtils";
+import {
+  focusFirstInvalidField,
+  validateLearningPreferences
+} from "./utils/validationUtils";
 
 export default function Settings({ theme, toggleTheme }) {
-  const { currentUser } = useAuth();
+  const dispatch = useDispatch();
+  const location = useLocation();
+  const { currentUser, themePreference, setThemePreference } = useAuth();
   const userKey = currentUser?.id || currentUser?.email || "guest";
   const { totalFormatted, todayFormatted, sessionFormatted, resetSession } = useTimeTracker(userKey);
 
-  const reminderKey = `nextoffer_goal_reminders_${userKey}`;
-  const [remindersEnabled, setRemindersEnabled] = useState(() => {
-    try { return localStorage.getItem(reminderKey) !== "false"; }
-    catch { return true; }
-  });
+  const [preferences, setPreferences] = useState(() => loadUserPreferences(currentUser));
+  const [prefErrors, setPrefErrors] = useState({});
+  const [toastMsg, setToastMsg] = useState("");
+  const toastTimerRef = useRef(null);
 
   useEffect(() => {
-    try { localStorage.setItem(reminderKey, String(remindersEnabled)); } catch { /* storage may be unavailable */ }
-  }, [reminderKey, remindersEnabled]);
+    const loaded = loadUserPreferences(currentUser);
+    setPreferences(loaded);
+    setPrefErrors({});
+    dispatch(hydrateGoalsForUser({ user: currentUser, preferences: loaded }));
+  }, [currentUser, dispatch]);
+
+  useEffect(() => {
+    if (location.hash === "#learning-preferences" && typeof document !== "undefined") {
+      const el = document.getElementById("learning-preferences");
+      if (el && typeof el.scrollIntoView === "function") {
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+  }, [location.hash]);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    };
+  }, []);
+
+  const showToast = useCallback((msg) => {
+    setToastMsg(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setToastMsg(""), 3200);
+  }, []);
+
+  const handleSelectTheme = useCallback(
+    (nextPref) => {
+      if (typeof setThemePreference === "function") {
+        setThemePreference(nextPref);
+      } else if (nextPref !== theme && typeof toggleTheme === "function") {
+        toggleTheme();
+      }
+      showToast(`Theme updated to ${nextPref} mode.`);
+    },
+    [setThemePreference, theme, toggleTheme, showToast]
+  );
+
+  const handleChangePreference = useCallback((field, value) => {
+    setPreferences((prev) => {
+      const next = { ...prev, [field]: value };
+      const check = validateLearningPreferences(next);
+      setPrefErrors((prevErr) => {
+        if (!prevErr[field] && !check.errors[field]) return prevErr;
+        const copy = { ...prevErr };
+        if (check.errors[field]) copy[field] = check.errors[field];
+        else delete copy[field];
+        return copy;
+      });
+      return next;
+    });
+  }, []);
+
+  const handleSavePreferences = useCallback(() => {
+    const check = validateLearningPreferences(preferences);
+    if (!check.isValid) {
+      setPrefErrors(check.errors);
+      focusFirstInvalidField(check.errors, {
+        dailyPracticeGoal: "pref-daily-goal",
+        dailyTimeTargetMinutes: "pref-time-target",
+        weeklyInterviewGoal: "pref-weekly-interview"
+      });
+      return;
+    }
+
+    setPrefErrors({});
+    const numericPrefs = {
+      ...preferences,
+      dailyPracticeGoal: Number(preferences.dailyPracticeGoal),
+      dailyTimeTargetMinutes: Number(preferences.dailyTimeTargetMinutes),
+      weeklyInterviewGoal: Number(preferences.weeklyInterviewGoal)
+    };
+    const saved = saveUserPreferences(currentUser, numericPrefs);
+    setPreferences(saved);
+    dispatch(updateLearningGoals({ user: currentUser, preferences: saved, persist: false }));
+    showToast("Learning preferences saved.");
+  }, [currentUser, preferences, dispatch, showToast]);
 
   return (
-    <section className="settings-page" style={{ maxWidth: 900, margin: "0 auto" }}>
+    <section className="settings-page" style={{ maxWidth: 940, margin: "0 auto" }}>
       <div style={{ marginBottom: 24 }}>
-        <h2 style={{ color: "var(--text-main)", fontSize: 26, fontWeight: 800, marginBottom: 8 }}>Settings</h2>
-        <p style={{ color: "var(--text-muted)" }}>Manage your appearance, active learning time, and practice reminders.</p>
+        <div className="badge-tag-purple">⚙️ ACCOUNT & LEARNING SETTINGS</div>
+        <h2 style={{ color: "var(--text-main)", fontSize: 26, fontWeight: 800, marginBottom: 6 }}>
+          Settings & Preferences
+        </h2>
+        <p style={{ color: "var(--text-muted)", margin: 0 }}>
+          Manage your appearance, active study time, and learning goals.
+        </p>
       </div>
 
       {/* Time Spent by User Section */}
@@ -44,14 +142,14 @@ export default function Settings({ theme, toggleTheme }) {
           </div>
 
           <div style={{ background: "var(--bg-app)", padding: "16px", borderRadius: "10px", border: "1px solid var(--border-main)" }}>
-            <span style={{ fontSize: "12px", color: "var(--text-muted)", display: "block", marginBottom: 4 }}>Today's Focus Time</span>
-            <strong style={{ fontSize: "22px", color: "#34d399", fontWeight: 800 }}>{todayFormatted}</strong>
+            <span style={{ fontSize: "12px", color: "var(--text-muted)", display: "block", marginBottom: 4 }}>Today&apos;s Focus Time</span>
+            <strong style={{ fontSize: "22px", color: "#10b981", fontWeight: 800 }}>{todayFormatted}</strong>
             <small style={{ display: "block", color: "var(--text-subtle)", fontSize: "11px", marginTop: 4 }}>Active today</small>
           </div>
 
           <div style={{ background: "var(--bg-app)", padding: "16px", borderRadius: "10px", border: "1px solid var(--border-main)" }}>
             <span style={{ fontSize: "12px", color: "var(--text-muted)", display: "block", marginBottom: 4 }}>Current Session</span>
-            <strong style={{ fontSize: "22px", color: "#c084fc", fontWeight: 800 }}>{sessionFormatted}</strong>
+            <strong style={{ fontSize: "22px", color: "var(--primary)", fontWeight: 800 }}>{sessionFormatted}</strong>
             <small style={{ display: "block", color: "var(--text-subtle)", fontSize: "11px", marginTop: 4 }}>This tab session</small>
           </div>
         </div>
@@ -71,32 +169,24 @@ export default function Settings({ theme, toggleTheme }) {
         </div>
       </div>
 
-      {/* Appearance Section */}
-      <div className="dashboard-panel-card" style={{ marginBottom: 18 }}>
-        <div className="panel-header-row">
-          <div className="panel-title-group"><h3>🎨 Appearance</h3><p>Choose the theme used throughout the app.</p></div>
-          <span className="tag-pill">{theme === "dark" ? "Dark mode" : "Light mode"}</span>
-        </div>
-        <div style={{ display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
-          <button type="button" className="btn-primary-gradient" onClick={toggleTheme}>
-            {theme === "dark" ? "☀️ Switch to Light Mode" : "🌙 Switch to Dark Mode"}
-          </button>
-          <span style={{ color: "var(--text-muted)", fontSize: 13 }}>Your theme preference is saved automatically.</span>
-        </div>
-      </div>
+      <ThemeSettings
+        resolvedTheme={theme}
+        themePreference={themePreference || theme}
+        onSelectTheme={handleSelectTheme}
+      />
 
-      {/* Reminders Section */}
-      <div className="dashboard-panel-card" style={{ marginBottom: 18 }}>
-        <div className="panel-header-row">
-          <div className="panel-title-group"><h3>🔔 Daily goals and reminders</h3><p>Get an in-app reminder when today's goal is unfinished.</p></div>
-          <span className="tag-pill">{remindersEnabled ? "Enabled" : "Paused"}</span>
+      <LearningPreferences
+        preferences={preferences}
+        errors={prefErrors}
+        onChangePreference={handleChangePreference}
+        onSavePreferences={handleSavePreferences}
+      />
+
+      {toastMsg && (
+        <div className="toast-popup" role="status">
+          ✓ {toastMsg}
         </div>
-        <label style={{ display: "flex", alignItems: "center", gap: 12, cursor: "pointer", color: "var(--text-main)" }}>
-          <input type="checkbox" checked={remindersEnabled} onChange={(event) => setRemindersEnabled(event.target.checked)} style={{ width: 18, height: 18, accentColor: "var(--primary)" }} />
-          Show daily learning goal reminders on the dashboard
-        </label>
-        <p style={{ color: "var(--text-muted)", fontSize: 12, marginTop: 12 }}>This setting is stored separately for your account in local storage.</p>
-      </div>
+      )}
     </section>
   );
 }

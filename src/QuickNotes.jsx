@@ -1,35 +1,28 @@
-// Quick Notes Component - NextOffer
-// Designed for B.Tech CSE Project Evaluation II
-// Demonstrates key React concepts:
-// 1. useState: Local state management for notes array, controlled inputs, editing state, filters & search
-// 2. useEffect: Automatic synchronization and persistence with browser localStorage
-// 3. Controlled Inputs: Two-way binding with strict form validation and dynamic error messages
-// 4. Array Methods: Filtering (.filter) and list rendering (.map) with stable, unique keys
-// 5. Component Reusability: NoteCard component with props and event callbacks
-// 6. State Architecture: Clean separation of local component state vs global context state
-
-import React, { useState, useEffect, useMemo, useRef } from "react";
+import React, { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import NoteCard from "./components/NoteCard";
+import NoteEditor from "./components/notes/NoteEditor";
+import NoteFilters from "./components/notes/NoteFilters";
+import {
+  NOTE_CATEGORIES,
+  loadUserNotes,
+  saveUserNotes,
+  filterAndSortNotes,
+  getNotesDueForRevision,
+  parseNoteTags,
+  normalizeNote
+} from "./utils/notesUtils";
 import "./styles/QuickNotes.css";
 
-// Available note categories
-const CATEGORIES = [
-  "DSA",
-  "JavaScript",
-  "React",
-  "SQL",
-  "Interview Tips",
-  "Other"
-];
-
-// Starter revision notes for immediate presentation in evaluation viva
 const INITIAL_STARTER_NOTES = [
   {
     id: "note_seed_1",
     title: "Binary Search Template & Invariants",
     category: "DSA",
+    tags: ["binary-search", "algorithms"],
+    pinned: true,
+    revisionStatus: "To Revise",
     content:
-      "Always maintain boundaries: low <= high.\nCalculate mid using: low + Math.floor((high - low) / 2) to prevent 32-bit integer overflow.\nTime Complexity: O(log N), Space: O(1).",
+      "Always maintain boundaries: `low <= high`.\n- Mid formula: `low + Math.floor((high - low) / 2)`\n- Time Complexity: **O(log N)**, Space: **O(1)**.",
     createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
     updatedAt: new Date(Date.now() - 86400000 * 2).toISOString()
   },
@@ -37,431 +30,398 @@ const INITIAL_STARTER_NOTES = [
     id: "note_seed_2",
     title: "Event Loop: Microtasks vs Macrotasks",
     category: "JavaScript",
+    tags: ["async", "promises"],
+    pinned: false,
+    revisionStatus: "In Progress",
     content:
-      "1. Call stack executes synchronous code first.\n2. Microtask queue (Promise.then, MutationObserver) runs immediately after call stack empties.\n3. Macrotask queue (setTimeout, setInterval, I/O) executes one task per tick.",
-    createdAt: new Date(Date.now() - 86400000 * 1).toISOString(),
-    updatedAt: new Date(Date.now() - 86400000 * 1).toISOString()
+      "1. Call stack executes synchronous code first.\n2. Microtask queue (`Promise.then`) runs immediately after call stack empties.\n3. Macrotask queue (`setTimeout`, I/O) executes one task per tick.",
+    createdAt: new Date(Date.now() - 86400000).toISOString(),
+    updatedAt: new Date(Date.now() - 86400000).toISOString()
   },
   {
     id: "note_seed_3",
     title: "React useEffect Dependency Array Rules",
     category: "React",
+    tags: ["hooks", "lifecycle"],
+    pinned: false,
+    revisionStatus: "Revised",
     content:
-      "• Empty array []: runs once on mount, cleans up on unmount.\n• Dependencies [a, b]: runs on mount and whenever 'a' or 'b' changes.\n• No array: runs on every single render (can trigger infinite loops).",
+      "- `[]`: runs once on mount and cleans up on unmount.\n- `[a, b]`: runs on mount and whenever `a` or `b` changes.\n- No array: runs on every render.",
     createdAt: new Date(Date.now() - 3600000 * 5).toISOString(),
     updatedAt: new Date(Date.now() - 3600000 * 5).toISOString()
   },
   {
     id: "note_seed_4",
     title: "STAR Technique for HR / Behavioral Rounds",
-    category: "Interview Tips",
+    category: "Interview Preparation",
+    tags: ["hr", "behavioral"],
+    pinned: false,
+    revisionStatus: "To Revise",
     content:
-      "S - Situation: Set the scene and background.\nT - Task: Describe your responsibility.\nA - Action: Detail the specific steps YOU took.\nR - Result: Share quantifiable outcomes and learnings.",
+      "- **Situation**: Set the scene and background.\n- **Task**: Describe your responsibility.\n- **Action**: Detail specific steps you took.\n- **Result**: Share measurable outcomes.",
     createdAt: new Date(Date.now() - 3600000 * 2).toISOString(),
     updatedAt: new Date(Date.now() - 3600000 * 2).toISOString()
   }
 ];
 
 export default function QuickNotes({ currentUser }) {
-  // Compute unique storage key per student user
   const userKey = currentUser?.id || currentUser?.email || "guest";
-  const storageKey = `nextoffer_quick_notes_${userKey}`;
-
-  // Form reference for auto-scrolling on edit
   const formRef = useRef(null);
+  const toastTimerRef = useRef(null);
+  const autoSaveTimerRef = useRef(null);
 
-  // --- STATE 1: Notes List (Loaded from localStorage or initialized with starter notes) ---
-  const [notes, setNotes] = useState(() => {
-    try {
-      const saved = localStorage.getItem(storageKey);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      /* localStorage might be disabled */
-    }
-    return INITIAL_STARTER_NOTES;
-  });
+  const [notes, setNotes] = useState(() => loadUserNotes(currentUser, INITIAL_STARTER_NOTES));
 
-  // --- STATE 2: Controlled Form Inputs ---
+  // Reload notes when active user changes
+  useEffect(() => {
+    setNotes(loadUserNotes(currentUser, INITIAL_STARTER_NOTES));
+    setEditingId(null);
+    setTitle("");
+    setContent("");
+    setTagsInput("");
+    setAutoSaveStatus("");
+  }, [userKey]);
+
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("DSA");
   const [content, setContent] = useState("");
-
-  // --- STATE 3: Validation Errors ---
+  const [tagsInput, setTagsInput] = useState("");
+  const [revisionStatus, setRevisionStatus] = useState("To Revise");
+  const [revisionDate, setRevisionDate] = useState("");
   const [errors, setErrors] = useState({});
-
-  // --- STATE 4: Editing Mode State (null when adding, note.id when editing) ---
   const [editingId, setEditingId] = useState(null);
+  const [autoSaveStatus, setAutoSaveStatus] = useState("");
 
-  // --- STATE 5: Search & Filter State ---
-  const [searchQuery, setSearchQuery] = useState("");
+  // Search (debounced), filters, sort
+  const [searchInput, setSearchInput] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("All");
+  const [selectedRevision, setSelectedRevision] = useState("All");
+  const [sortBy, setSortBy] = useState("updatedDesc");
 
-  // --- STATE 6: Delete Confirmation Modal State ---
   const [noteToDelete, setNoteToDelete] = useState(null);
-
-  // --- STATE 7: Feedback Toast Message ---
   const [feedbackMessage, setFeedbackMessage] = useState("");
 
-  // --- EFFECT: Synchronize Notes to localStorage on Every Change ---
+  // Persist notes whenever array changes
   useEffect(() => {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(notes));
-    } catch (err) {
-      console.warn("Could not save notes to localStorage:", err);
-    }
-  }, [notes, storageKey]);
+    saveUserNotes(currentUser, notes);
+  }, [currentUser, notes]);
 
-  // Temporary feedback toast helper
-  const showFeedback = (msg) => {
-    setFeedbackMessage(msg);
-    setTimeout(() => {
-      setFeedbackMessage("");
-    }, 3500);
-  };
+  // Debounce search input
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(searchInput);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
 
-  // --- FORM VALIDATION ---
-  const validateForm = () => {
-    const newErrors = {};
-    if (!title.trim()) {
-      newErrors.title = "Note title is required.";
-    } else if (title.trim().length < 3) {
-      newErrors.title = "Title must be at least 3 characters long.";
-    }
+  // Debounced auto-save when editing an existing note
+  useEffect(() => {
+    if (!editingId) return undefined;
+    if (!title.trim() || !content.trim()) return undefined;
 
-    if (!content.trim()) {
-      newErrors.content = "Note content cannot be empty.";
-    }
+    setAutoSaveStatus("Saving...");
+    if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
 
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  // --- HANDLER: Add or Update Note ---
-  const handleSubmit = (e) => {
-    e.preventDefault();
-
-    if (!validateForm()) return;
-
-    const now = new Date().toISOString();
-
-    if (editingId) {
-      // UPDATE EXISTING NOTE
-      setNotes((prevNotes) =>
-        prevNotes.map((note) =>
+    autoSaveTimerRef.current = setTimeout(() => {
+      const now = new Date().toISOString();
+      setNotes((prev) =>
+        prev.map((note) =>
           note.id === editingId
-            ? {
+            ? normalizeNote({
                 ...note,
                 title: title.trim(),
                 category,
-                content: content.trim(),
+                content,
+                tags: parseNoteTags(tagsInput),
+                revisionStatus,
+                revisionDate,
                 updatedAt: now
-              }
+              })
             : note
         )
       );
-      showFeedback(`✓ Note "${title.trim()}" updated successfully!`);
-      setEditingId(null);
-    } else {
-      // ADD NEW NOTE
-      const newNote = {
-        id: `note_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
-        title: title.trim(),
-        category,
-        content: content.trim(),
-        createdAt: now,
-        updatedAt: now
-      };
-      setNotes((prevNotes) => [newNote, ...prevNotes]);
-      showFeedback(`✓ Note "${newNote.title}" added to your revision desk!`);
-    }
+      setAutoSaveStatus("Saved");
+    }, 600);
 
-    // Reset form fields
-    setTitle("");
-    setCategory("DSA");
-    setContent("");
-    setErrors({});
-  };
+    return () => {
+      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    };
+  }, [editingId, title, category, content, tagsInput, revisionStatus, revisionDate]);
 
-  // --- HANDLER: Start Editing a Note ---
-  const handleStartEdit = (note) => {
-    setEditingId(note.id);
-    setTitle(note.title);
-    setCategory(note.category);
-    setContent(note.content);
-    setErrors({});
+  // Clean up timers on unmount
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+    };
+  }, []);
 
-    // Smooth scroll to form
-    if (formRef.current) {
-      formRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
-    }
-  };
+  const showFeedback = useCallback((msg) => {
+    setFeedbackMessage(msg);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => setFeedbackMessage(""), 3200);
+  }, []);
 
-  // --- HANDLER: Cancel Editing ---
-  const handleCancelEdit = () => {
+  const resetForm = useCallback(() => {
     setEditingId(null);
     setTitle("");
     setCategory("DSA");
     setContent("");
+    setTagsInput("");
+    setRevisionStatus("To Revise");
+    setRevisionDate("");
     setErrors({});
-  };
+    setAutoSaveStatus("");
+  }, []);
 
-  // --- HANDLER: Open Delete Confirmation Modal ---
-  const handlePromptDelete = (note) => {
-    setNoteToDelete(note);
-  };
+  const handleSubmit = useCallback(
+    (e) => {
+      e.preventDefault();
+      const newErrors = {};
+      if (!title.trim()) {
+        newErrors.title = "Note title is required.";
+      } else if (title.trim().length < 3) {
+        newErrors.title = "Title must be at least 3 characters long.";
+      }
+      if (!content.trim()) {
+        newErrors.content = "Note content cannot be empty.";
+      }
+      if (Object.keys(newErrors).length > 0) {
+        setErrors(newErrors);
+        return;
+      }
 
-  // --- HANDLER: Confirm Delete ---
-  const handleConfirmDelete = () => {
-    if (!noteToDelete) return;
-    const noteTitle = noteToDelete.title;
-    setNotes((prevNotes) => prevNotes.filter((n) => n.id !== noteToDelete.id));
+      if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
+      const now = new Date().toISOString();
 
-    // If currently editing the note that is being deleted, reset form
-    if (editingId === noteToDelete.id) {
-      handleCancelEdit();
+      if (editingId) {
+        setNotes((prev) =>
+          prev.map((note) =>
+            note.id === editingId
+              ? normalizeNote({
+                  ...note,
+                  title: title.trim(),
+                  category,
+                  content: content.trim(),
+                  tags: parseNoteTags(tagsInput),
+                  revisionStatus,
+                  revisionDate,
+                  updatedAt: now
+                })
+              : note
+          )
+        );
+        showFeedback(`✓ Note "${title.trim()}" updated successfully!`);
+      } else {
+        const newNote = normalizeNote({
+          id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          title: title.trim(),
+          category,
+          content: content.trim(),
+          tags: parseNoteTags(tagsInput),
+          pinned: false,
+          revisionStatus,
+          revisionDate,
+          createdAt: now,
+          updatedAt: now
+        });
+        setNotes((prev) => [newNote, ...prev]);
+        showFeedback(`✓ Note "${newNote.title}" added to your notebook!`);
+      }
+
+      resetForm();
+    },
+    [title, content, editingId, category, tagsInput, revisionStatus, revisionDate, showFeedback, resetForm]
+  );
+
+  const handleStartEdit = useCallback((note) => {
+    setEditingId(note.id);
+    setTitle(note.title || "");
+    setCategory(note.category || "DSA");
+    setContent(note.content || "");
+    setTagsInput((note.tags || []).join(", "));
+    setRevisionStatus(note.revisionStatus || "To Revise");
+    setRevisionDate(note.revisionDate || "");
+    setErrors({});
+    setAutoSaveStatus("Saved");
+
+    if (formRef.current && typeof formRef.current.scrollIntoView === "function") {
+      formRef.current.scrollIntoView({ behavior: "smooth", block: "center" });
     }
+  }, []);
 
+  const handleDuplicate = useCallback(
+    (note) => {
+      const now = new Date().toISOString();
+      const copy = normalizeNote({
+        ...note,
+        id: `note_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        title: `${note.title} (Copy)`,
+        pinned: false,
+        createdAt: now,
+        updatedAt: now
+      });
+      setNotes((prev) => [copy, ...prev]);
+      showFeedback(`✓ Duplicated "${note.title}".`);
+    },
+    [showFeedback]
+  );
+
+  const handleTogglePin = useCallback((noteId) => {
+    setNotes((prev) =>
+      prev.map((n) => (n.id === noteId ? { ...n, pinned: !n.pinned } : n))
+    );
+  }, []);
+
+  const handleChangeRevisionStatus = useCallback((noteId, nextStatus) => {
+    const now = new Date().toISOString();
+    setNotes((prev) =>
+      prev.map((n) =>
+        n.id === noteId ? { ...n, revisionStatus: nextStatus, updatedAt: now } : n
+      )
+    );
+  }, []);
+
+  const handleConfirmDelete = useCallback(() => {
+    if (!noteToDelete) return;
+    const deletedTitle = noteToDelete.title;
+    setNotes((prev) => prev.filter((n) => n.id !== noteToDelete.id));
+    if (editingId === noteToDelete.id) {
+      resetForm();
+    }
     setNoteToDelete(null);
-    showFeedback(`✓ Note "${noteTitle}" deleted successfully.`);
-  };
+    showFeedback(`✓ Note "${deletedTitle}" deleted.`);
+  }, [noteToDelete, editingId, resetForm, showFeedback]);
 
-  // --- FILTERING & SEARCHING (Demonstrating useMemo, .filter, case-insensitive match) ---
-  const filteredNotes = useMemo(() => {
-    return notes.filter((note) => {
-      // Category filter
-      if (selectedCategory !== "All" && note.category !== selectedCategory) {
-        return false;
-      }
-      // Search query (matches title or content)
-      if (searchQuery.trim()) {
-        const query = searchQuery.toLowerCase();
-        const matchesTitle = note.title.toLowerCase().includes(query);
-        const matchesContent = note.content.toLowerCase().includes(query);
-        if (!matchesTitle && !matchesContent) return false;
-      }
-      return true;
-    });
-  }, [notes, selectedCategory, searchQuery]);
+  const handleResetFilters = useCallback(() => {
+    setSelectedCategory("All");
+    setSelectedRevision("All");
+    setSearchInput("");
+    setDebouncedSearch("");
+    setSortBy("updatedDesc");
+  }, []);
 
-  // Compute category counts for badge pills
+  const filteredNotes = useMemo(
+    () =>
+      filterAndSortNotes(notes, {
+        search: debouncedSearch,
+        category: selectedCategory,
+        revisionStatus: selectedRevision,
+        sortBy
+      }),
+    [notes, debouncedSearch, selectedCategory, selectedRevision, sortBy]
+  );
+
   const categoryCounts = useMemo(() => {
     const counts = { All: notes.length };
-    CATEGORIES.forEach((c) => (counts[c] = 0));
+    NOTE_CATEGORIES.forEach((c) => {
+      counts[c] = 0;
+    });
     notes.forEach((n) => {
-      if (counts[n.category] !== undefined) {
-        counts[n.category] += 1;
-      }
+      if (counts[n.category] !== undefined) counts[n.category] += 1;
     });
     return counts;
   }, [notes]);
+
+  const dueForRevision = useMemo(() => getNotesDueForRevision(notes), [notes]);
 
   return (
     <section className="quick-notes-container">
       {/* Page Header */}
       <div className="qn-header-row">
         <div>
-          <div className="badge-tag-purple">💡 REVISION & INTERVIEW PREP</div>
-          <h1 className="qn-header-title">Quick Notes & Cheat Sheets</h1>
+          <div className="badge-tag-purple">💡 TECHNICAL LEARNING NOTEBOOK</div>
+          <h1 className="qn-header-title">Quick Notes &amp; Revision Desk</h1>
           <p className="qn-header-subtitle">
-            Save essential algorithms, JavaScript patterns, React hooks, SQL syntax, and interview tips.
-            Everything is automatically saved to your local storage.
+            Organize Markdown notes by subject, pin key cheat sheets, and track notes due for revision.
           </p>
         </div>
 
-        {/* Quick Stats Pill Group */}
         <div className="qn-stats-pill-group">
           <div className="qn-stat-badge">
             <div className="qn-stat-label">Total Notes</div>
             <div className="qn-stat-value">{notes.length}</div>
           </div>
           <div className="qn-stat-badge">
-            <div className="qn-stat-label">Active Filter</div>
+            <div className="qn-stat-label">Pinned</div>
             <div className="qn-stat-value" style={{ color: "var(--primary)" }}>
-              {selectedCategory}
+              {notes.filter((n) => n.pinned).length}
             </div>
           </div>
           <div className="qn-stat-badge">
-            <div className="qn-stat-label">Displaying</div>
-            <div className="qn-stat-value" style={{ color: "#34d399" }}>
-              {filteredNotes.length}
+            <div className="qn-stat-label">Due Revision</div>
+            <div className="qn-stat-value" style={{ color: "#f59e0b" }}>
+              {dueForRevision.length}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Note Creation / Editing Form Card */}
-      <div
-        ref={formRef}
-        className={`qn-form-card ${editingId ? "editing-mode" : ""}`}
-      >
-        <div className="qn-form-header">
-          <h2 className="qn-form-title">
-            <span>{editingId ? "✏️ Edit Quick Note" : "📝 Add New Quick Note"}</span>
-          </h2>
-          {editingId && (
-            <button
-              type="button"
-              className="view-code-btn"
-              onClick={handleCancelEdit}
-              style={{ fontSize: "12px" }}
-            >
-              ✕ Cancel Editing
-            </button>
-          )}
-        </div>
-
-        <form onSubmit={handleSubmit} noValidate>
-          <div className="qn-form-grid">
-            {/* Title Input */}
-            <div className="qn-form-field">
-              <label htmlFor="qn-title-input" className="qn-field-label">
-                <span>
-                  Note Title <span className="qn-required-star">*</span>
-                </span>
-                <span style={{ fontSize: "11px", color: "var(--text-subtle)" }}>
-                  {title.length}/80 chars
-                </span>
-              </label>
-              <input
-                id="qn-title-input"
-                type="text"
-                maxLength={80}
-                className={`qn-input ${errors.title ? "has-error" : ""}`}
-                placeholder="e.g. Kadane's Algorithm or React Memo vs useMemo"
-                value={title}
-                onChange={(e) => {
-                  setTitle(e.target.value);
-                  if (errors.title) setErrors((prev) => ({ ...prev, title: null }));
-                }}
-              />
-              {errors.title && <span className="qn-error-text">{errors.title}</span>}
-            </div>
-
-            {/* Category Dropdown */}
-            <div className="qn-form-field">
-              <label htmlFor="qn-category-select" className="qn-field-label">
-                <span>
-                  Category <span className="qn-required-star">*</span>
-                </span>
-              </label>
-              <select
-                id="qn-category-select"
-                className="qn-select"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              >
-                {CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+      {/* In-App Revision Queue */}
+      {dueForRevision.length > 0 && (
+        <div className="dashboard-panel-card" style={{ marginBottom: 18 }}>
+          <div className="panel-header-row" style={{ marginBottom: 8 }}>
+            <div className="panel-title-group">
+              <h3>📌 Notes Due for Revision ({dueForRevision.length})</h3>
+              <p>In-app revision reminder list based on your note revision status and due dates.</p>
             </div>
           </div>
-
-          {/* Content Textarea */}
-          <div className="qn-form-field">
-            <label htmlFor="qn-content-textarea" className="qn-field-label">
-              <span>
-                Note Content & Formulas <span className="qn-required-star">*</span>
-              </span>
-              <span style={{ fontSize: "11px", color: "var(--text-subtle)" }}>
-                Supports key points & code snippets
-              </span>
-            </label>
-            <textarea
-              id="qn-content-textarea"
-              rows={4}
-              className={`qn-textarea ${errors.content ? "has-error" : ""}`}
-              placeholder="Write down the core logic, time complexity, common interview traps, or memory aids..."
-              value={content}
-              onChange={(e) => {
-                setContent(e.target.value);
-                if (errors.content) setErrors((prev) => ({ ...prev, content: null }));
-              }}
-            />
-            {errors.content && <span className="qn-error-text">{errors.content}</span>}
-          </div>
-
-          {/* Form Actions */}
-          <div className="qn-form-actions">
-            {editingId && (
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {dueForRevision.slice(0, 6).map((note) => (
               <button
+                key={note.id}
                 type="button"
-                className="btn-secondary-dark"
-                onClick={handleCancelEdit}
+                className="topic-category-pill"
+                onClick={() => handleStartEdit(note)}
               >
-                Cancel
+                {note.title} ({note.revisionStatus})
               </button>
-            )}
-            <button type="submit" className="btn-primary-gradient">
-              {editingId ? "✓ Save Changes" : "+ Add Quick Note"}
-            </button>
+            ))}
           </div>
-        </form>
-      </div>
-
-      {/* Search & Category Filter Controls */}
-      <div className="qn-controls-bar">
-        {/* Search Input */}
-        <div className="qn-search-input-wrapper">
-          <span className="qn-search-icon">🔍</span>
-          <input
-            type="search"
-            className="qn-search-input"
-            placeholder="Search notes by title or keywords in content..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            aria-label="Search quick notes"
-          />
         </div>
+      )}
 
-        {/* Category Pills Row */}
-        <div className="qn-category-pills-row">
-          <span style={{ fontSize: "12px", fontWeight: 700, color: "var(--text-muted)", marginRight: 4 }}>
-            CATEGORY:
-          </span>
-          <button
-            type="button"
-            className={`qn-category-pill ${selectedCategory === "All" ? "active" : ""}`}
-            onClick={() => setSelectedCategory("All")}
-          >
-            <span>All Categories</span>
-            <span className="qn-pill-count">{categoryCounts.All}</span>
-          </button>
+      <NoteEditor
+        formRef={formRef}
+        title={title}
+        category={category}
+        content={content}
+        tagsInput={tagsInput}
+        revisionStatus={revisionStatus}
+        revisionDate={revisionDate}
+        errors={errors}
+        editingId={editingId}
+        autoSaveStatus={autoSaveStatus}
+        onTitleChange={(val) => {
+          setTitle(val);
+          if (errors.title) setErrors((prev) => ({ ...prev, title: null }));
+        }}
+        onCategoryChange={setCategory}
+        onContentChange={(val) => {
+          setContent(val);
+          if (errors.content) setErrors((prev) => ({ ...prev, content: null }));
+        }}
+        onTagsChange={setTagsInput}
+        onRevisionStatusChange={setRevisionStatus}
+        onRevisionDateChange={setRevisionDate}
+        onSubmit={handleSubmit}
+        onCancelEdit={resetForm}
+      />
 
-          {CATEGORIES.map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              className={`qn-category-pill ${selectedCategory === cat ? "active" : ""}`}
-              onClick={() => setSelectedCategory(cat)}
-            >
-              <span>{cat}</span>
-              <span className="qn-pill-count">{categoryCounts[cat] || 0}</span>
-            </button>
-          ))}
+      <NoteFilters
+        searchInput={searchInput}
+        onSearchChange={setSearchInput}
+        selectedCategory={selectedCategory}
+        onCategoryChange={setSelectedCategory}
+        selectedRevision={selectedRevision}
+        onRevisionChange={setSelectedRevision}
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        categoryCounts={categoryCounts}
+        onResetFilters={handleResetFilters}
+      />
 
-          {(selectedCategory !== "All" || searchQuery) && (
-            <button
-              type="button"
-              className="view-code-btn"
-              style={{ fontSize: "11.5px", marginLeft: "auto" }}
-              onClick={() => {
-                setSelectedCategory("All");
-                setSearchQuery("");
-              }}
-            >
-              Clear filters
-            </button>
-          )}
-        </div>
-      </div>
-
-      {/* Notes Grid (Demonstrating list rendering with unique, stable key) */}
       {filteredNotes.length > 0 ? (
         <div className="qn-notes-grid">
           {filteredNotes.map((note) => (
@@ -469,40 +429,32 @@ export default function QuickNotes({ currentUser }) {
               key={note.id}
               note={note}
               onEdit={handleStartEdit}
-              onDelete={handlePromptDelete}
+              onDelete={setNoteToDelete}
+              onDuplicate={handleDuplicate}
+              onTogglePin={handleTogglePin}
+              onChangeRevisionStatus={handleChangeRevisionStatus}
             />
           ))}
         </div>
       ) : (
-        /* Empty State */
         <div className="qn-empty-card">
           <div className="qn-empty-icon">📭</div>
           <h3 className="qn-empty-title">
-            {notes.length === 0
-              ? "No Quick Notes Yet"
-              : "No matching notes found"}
+            {notes.length === 0 ? "No Quick Notes Yet" : "No matching notes found"}
           </h3>
           <p className="qn-empty-desc">
             {notes.length === 0
               ? "Start jotting down crucial interview formulas, edge cases, and code templates above."
-              : `No notes matched your search "${searchQuery}" in category "${selectedCategory}". Try adjusting your keywords or clearing the filter.`}
+              : "No notes matched your current filters. Try adjusting your keywords or clearing filters."}
           </p>
           {notes.length > 0 && (
-            <button
-              type="button"
-              className="btn-primary-gradient"
-              onClick={() => {
-                setSelectedCategory("All");
-                setSearchQuery("");
-              }}
-            >
-              Reset Search & Filters
+            <button type="button" className="btn-primary-gradient" onClick={handleResetFilters}>
+              Reset Search &amp; Filters
             </button>
           )}
         </div>
       )}
 
-      {/* Delete Confirmation Modal */}
       {noteToDelete && (
         <div
           className="qn-modal-backdrop"
@@ -522,7 +474,7 @@ export default function QuickNotes({ currentUser }) {
             </div>
 
             <p className="qn-modal-desc">
-              Are you sure you want to delete <strong>"{noteToDelete.title}"</strong>?
+              Are you sure you want to delete <strong>&quot;{noteToDelete.title}&quot;</strong>?
               This action cannot be undone.
             </p>
 
@@ -546,8 +498,11 @@ export default function QuickNotes({ currentUser }) {
         </div>
       )}
 
-      {/* Toast Notification */}
-      {feedbackMessage && <div className="toast-popup">{feedbackMessage}</div>}
+      {feedbackMessage && (
+        <div className="toast-popup" role="status">
+          {feedbackMessage}
+        </div>
+      )}
     </section>
   );
 }

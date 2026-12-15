@@ -11,7 +11,7 @@ Updated the personalized dashboard to cover the requested React evaluation conce
 ## Run locally
 
 1. Extract this ZIP.
-2. Open the `NextOffer` folder in VS Code.
+2. Open the `my-next-offer` folder in VS Code.
 3. Open Terminal in that folder and run:
    ```bash
    npm install

@@ -263,7 +263,7 @@
 /* Notes Cards Grid */
 .qn-notes-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
   gap: 18px;
 }
 
@@ -518,4 +518,150 @@
 
 .qn-btn-danger:hover {
   background: #dc2626;
+}
+
+/* Eval III Notebook, Tags, Markdown & Revision Extensions */
+.qn-form-grid-3 {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr 1fr;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.qn-filter-top-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.qn-note-card.is-pinned {
+  border-color: rgba(99, 102, 241, 0.55);
+  box-shadow: 0 4px 18px rgba(99, 102, 241, 0.14);
+}
+
+.qn-pinned-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--primary);
+  background: rgba(99, 102, 241, 0.14);
+  border: 1px solid rgba(99, 102, 241, 0.3);
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+}
+
+.qn-tags-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.qn-revision-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.qn-revision-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.qn-revision-select {
+  background: var(--bg-surface);
+  color: var(--text-main);
+  border: 1px solid var(--border-main);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.qn-revision-date {
+  font-size: 11px;
+  color: var(--text-subtle);
+}
+
+.qn-preview-box {
+  min-height: 120px;
+  background: var(--bg-app);
+  border: 1px solid var(--border-main);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+.qn-markdown-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.qn-md-h1 {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text-main);
+  margin: 4px 0 2px;
+}
+
+.qn-md-h2 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 4px 0 2px;
+}
+
+.qn-md-h3 {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin: 2px 0;
+}
+
+.qn-md-p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.qn-md-list {
+  margin: 2px 0;
+  padding-left: 18px;
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.qn-inline-code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: rgba(99, 102, 241, 0.14);
+  color: var(--cyan);
+  padding: 1px 5px;
+  border-radius: 4px;
+}
+
+.qn-code-block {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: #0a0e1a;
+  color: #c7d2fe;
+  padding: 10px 12px;
+  border-radius: 6px;
+  overflow-x: auto;
+  margin: 4px 0;
+}
+
+@media (max-width: 768px) {
+  .qn-form-grid-3 {
+    grid-template-columns: 1fr;
+  }
 }
