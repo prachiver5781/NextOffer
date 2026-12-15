@@ -4,7 +4,7 @@ import { useAuth } from "./context/AuthContext";
 import { saveSubmission } from "./submissionUtils";
 import { getTodayDateString } from "./hooks";
 
-const API_URL = "https://codeforces.com/api/problemset.problems";
+const API_URL = import.meta.env.VITE_CODEFORCES_API_URL || "https://codeforces.com/api/problemset.problems";
 const CACHE_KEY = "nextoffer_codeforces_problem_cache_v1";
 const CACHE_TTL = 6 * 60 * 60 * 1000;
 

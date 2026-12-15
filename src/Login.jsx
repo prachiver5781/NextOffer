@@ -1,12 +1,6 @@
-// Login & Registration Component - NextOffer
-// Designed for B.Tech CSE Project Evaluation II
-// Demonstrates:
-// 1. Reusable StrictEmailInput and StrictNumberInput validation components
-// 2. Global State management via useAuth() context hook
-
-import React, { useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { isValidEmail, StrictEmailInput, StrictNumberInput } from "./ValidationInputs";
+import { StrictEmailInput, StrictPhoneInput } from "./ValidationInputs";
 import {
   useAuth,
   loadUsersFromStorage,
@@ -14,6 +8,13 @@ import {
   USERS_STORAGE_KEY,
   SESSION_STORAGE_KEY
 } from "./context/AuthContext";
+import {
+  evaluatePasswordRequirements,
+  focusFirstInvalidField,
+  validateLoginForm,
+  validatePhone,
+  validateSignupForm
+} from "./utils/validationUtils";
 
 export { USERS_STORAGE_KEY, SESSION_STORAGE_KEY, loadUsersFromStorage, saveUsersToStorage };
 
@@ -21,180 +22,341 @@ export default function Login({ onLoginSuccess }) {
   const navigate = useNavigate();
   const { login, signup } = useAuth();
 
-  // Mode can be either 'login' or 'create'
   const [mode, setMode] = useState("login");
-
-  // Form input states (Local Component State)
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [error, setError] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [formError, setFormError] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submitLockRef = useRef(false);
 
-  // Handle form submission for both login and signup
+  const pwRules = useMemo(() => evaluatePasswordRequirements(password), [password]);
+
+  const clearFieldError = (field) => {
+    setFieldErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
+
+  const handleModeSwitch = (nextMode) => {
+    setMode(nextMode);
+    setFieldErrors({});
+    setFormError("");
+    setShowPassword(false);
+    setShowConfirmPassword(false);
+  };
+
   const handleSubmit = (e) => {
     e.preventDefault();
-    setError("");
+    if (submitLockRef.current || isSubmitting) return;
 
-    // Basic email format check using reusable validation function
-    if (!isValidEmail(email)) {
-      setError("Please enter a valid email address.");
-      return;
-    }
+    setFormError("");
+    setFieldErrors({});
 
-    // Signup / Registration flow
     if (mode === "create") {
-      if (!name.trim()) {
-        setError("Please enter your name.");
+      const validation = validateSignupForm({
+        name,
+        email,
+        phone,
+        password,
+        confirmPassword
+      });
+
+      if (!validation.isValid) {
+        setFieldErrors(validation.errors);
+        focusFirstInvalidField(validation.errors, {
+          name: "auth-fullname",
+          email: "auth-email",
+          phone: "auth-phone",
+          password: "auth-password",
+          confirmPassword: "auth-confirm-password"
+        });
         return;
       }
-      if (password.length < 6) {
-        setError("Password must be at least 6 characters.");
-        return;
-      }
+
+      submitLockRef.current = true;
+      setIsSubmitting(true);
 
       const res = signup({
-        name: name.trim(),
-        email: email.trim(),
-        password,
-        phone: phone.trim()
+        name: validation.clean.name,
+        email: validation.clean.email,
+        phone: validation.clean.phone,
+        password
       });
 
       if (!res.success) {
-        setError(res.error);
+        setFormError(res.error);
+        submitLockRef.current = false;
+        setIsSubmitting(false);
         return;
       }
 
       if (onLoginSuccess) onLoginSuccess(res.user);
+      submitLockRef.current = false;
+      setIsSubmitting(false);
       navigate("/dashboard");
       return;
     }
 
-    // Login flow
-    const res = login(email, password);
+    const loginCheck = validateLoginForm({ email, password });
+    if (!loginCheck.isValid) {
+      setFieldErrors(loginCheck.errors);
+      focusFirstInvalidField(loginCheck.errors, {
+        email: "auth-email",
+        password: "auth-password"
+      });
+      return;
+    }
+
+    submitLockRef.current = true;
+    setIsSubmitting(true);
+
+    const res = login(loginCheck.clean.email, loginCheck.clean.password);
     if (!res.success) {
-      setError(res.error);
+      setFormError(res.error);
+      submitLockRef.current = false;
+      setIsSubmitting(false);
       return;
     }
 
     if (onLoginSuccess) onLoginSuccess(res.user);
+    submitLockRef.current = false;
+    setIsSubmitting(false);
     navigate("/dashboard");
   };
 
   return (
     <div className="login-screen-wrapper">
       <div className="auth-form-card">
-        {/* Project Branding Header */}
         <div className="auth-brand-header">
           <div className="brand-icon-box">⚡</div>
           <div>
-            <h2 style={{ fontSize: "20px", fontWeight: 800 }}>Next<span>Offer</span></h2>
-            <p style={{ fontSize: "12px", color: "var(--text-muted)" }}>Student Placement Prep Portal</p>
+            <h2 style={{ fontSize: "20px", fontWeight: 800 }}>
+              Next<span>Offer</span>
+            </h2>
+            <p style={{ fontSize: "12px", color: "var(--text-muted)" }}>
+              Student Placement Prep Portal
+            </p>
           </div>
-        </div>
-
-        <div style={{ textAlign: "center", margin: "14px 0 20px", color: "var(--text-subtle)", fontSize: "11px", fontWeight: 600, letterSpacing: "1px" }}>
-          SIGN IN WITH YOUR ACCOUNT
         </div>
 
         <h3 style={{ fontSize: "18px", fontWeight: 700, marginBottom: "6px" }}>
           {mode === "login" ? "Welcome back" : "Create Student Account"}
         </h3>
-        <p style={{ color: "var(--text-muted)", fontSize: "13.5px", marginBottom: "20px" }}>
+        <p style={{ color: "var(--text-muted)", fontSize: "13.5px", marginBottom: "18px" }}>
           {mode === "login"
-            ? "Log in to track your streak, solve coding challenges, and build your resume."
-            : "Sign up to start practicing coding and prepare for tech placements."}
+            ? "Sign in to access your Dashboard, Practice Library, Roadmaps, and Submissions."
+            : "Register your student account with a valid email address and strong password."}
         </p>
 
-        <form onSubmit={handleSubmit} className="custom-form">
+        <form onSubmit={handleSubmit} className="custom-form" noValidate>
           {mode === "create" && (
             <div className="form-field-group">
-              <label>Full Name *</label>
+              <label htmlFor="auth-fullname">Full Name *</label>
               <input
-                required
-                className="custom-input"
-                placeholder="e.g. Ruhani"
+                id="auth-fullname"
+                type="text"
+                className={`custom-input ${fieldErrors.name ? "invalid" : ""}`}
+                placeholder="e.g. Ruhani Sharma"
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  setName(e.target.value);
+                  clearFieldError("name");
+                }}
+                aria-invalid={Boolean(fieldErrors.name)}
+                aria-describedby={fieldErrors.name ? "auth-fullname-err" : undefined}
               />
+              {fieldErrors.name && (
+                <span id="auth-fullname-err" className="field-error-msg" role="alert">
+                  {fieldErrors.name}
+                </span>
+              )}
             </div>
           )}
 
           <div className="form-field-group">
-            <label>
+            <label htmlFor="auth-email">
               <span>Email Address *</span>
               <span className="field-constraint-tag">Valid email format</span>
             </label>
             <StrictEmailInput
-              required
+              id="auth-email"
               value={email}
-              onChange={setEmail}
+              onChange={(val) => {
+                setEmail(val);
+                clearFieldError("email");
+              }}
+              className={`custom-input ${fieldErrors.email ? "invalid" : ""}`}
               placeholder="e.g. ruhani@student.edu"
+              showStatus={!fieldErrors.email}
             />
+            {fieldErrors.email && (
+              <span className="field-error-msg" role="alert">
+                {fieldErrors.email}
+              </span>
+            )}
           </div>
 
           {mode === "create" && (
             <div className="form-field-group">
-              <label>
+              <label htmlFor="auth-phone">
                 <span>Phone Number</span>
-                <span className="field-constraint-tag">Digits only</span>
+                <span className="field-constraint-tag">Optional · 10-digit Indian mobile</span>
               </label>
-              <StrictNumberInput
+              <StrictPhoneInput
+                id="auth-phone"
                 value={phone}
-                onChange={setPhone}
+                onChange={(val) => {
+                  setPhone(val);
+                  if (!val) {
+                    clearFieldError("phone");
+                  } else {
+                    const check = validatePhone(val, { required: false });
+                    if (!check.isValid) {
+                      setFieldErrors((prev) => ({ ...prev, phone: check.error }));
+                    } else {
+                      clearFieldError("phone");
+                    }
+                  }
+                }}
+                className={`custom-input ${fieldErrors.phone ? "invalid" : phone && validatePhone(phone).isValid ? "valid" : ""}`}
                 placeholder="e.g. 9876543210"
-                maxLength={15}
+                ariaInvalid={Boolean(fieldErrors.phone)}
               />
+              {fieldErrors.phone && (
+                <span className="field-error-msg" role="alert">
+                  {fieldErrors.phone}
+                </span>
+              )}
+              {!fieldErrors.phone && phone && validatePhone(phone).isValid && (
+                <span className="field-validation-msg success">
+                  ✓ Valid 10-digit Indian mobile number
+                </span>
+              )}
             </div>
           )}
 
           <div className="form-field-group">
-            <label>Password *</label>
-            <input
-              required
-              type="password"
-              className="custom-input"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
+            <label htmlFor="auth-password">Password *</label>
+            <div className="auth-password-wrap">
+              <input
+                id="auth-password"
+                type={showPassword ? "text" : "password"}
+                className={`custom-input ${fieldErrors.password ? "invalid" : ""}`}
+                placeholder={mode === "create" ? "Create a strong password" : "Enter your password"}
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  clearFieldError("password");
+                }}
+                aria-invalid={Boolean(fieldErrors.password)}
+              />
+              <button
+                type="button"
+                className="auth-password-toggle"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? "Hide password" : "Show password"}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+            {fieldErrors.password && (
+              <span className="field-error-msg" role="alert">
+                {fieldErrors.password}
+              </span>
+            )}
+
+            {mode === "create" && (
+              <ul className="auth-password-checklist" aria-label="Password requirements">
+                <li className={pwRules.minLength ? "met" : ""}>
+                  {pwRules.minLength ? "✓" : "○"} Minimum 8 characters
+                </li>
+                <li className={pwRules.hasUppercase ? "met" : ""}>
+                  {pwRules.hasUppercase ? "✓" : "○"} At least 1 uppercase letter (A-Z)
+                </li>
+                <li className={pwRules.hasLowercase ? "met" : ""}>
+                  {pwRules.hasLowercase ? "✓" : "○"} At least 1 lowercase letter (a-z)
+                </li>
+                <li className={pwRules.hasNumber ? "met" : ""}>
+                  {pwRules.hasNumber ? "✓" : "○"} At least 1 number (0-9)
+                </li>
+                <li className={pwRules.hasSpecial ? "met" : ""}>
+                  {pwRules.hasSpecial ? "✓" : "○"} At least 1 special character (!@#$...)
+                </li>
+              </ul>
+            )}
           </div>
 
-          {error && (
-            <div
-              style={{
-                color: "#f87171",
-                fontSize: "13px",
-                fontWeight: 600,
-                padding: "8px 12px",
-                background: "rgba(239, 68, 68, 0.1)",
-                borderRadius: "6px"
-              }}
-            >
-              ⚠ {error}
+          {mode === "create" && (
+            <div className="form-field-group">
+              <label htmlFor="auth-confirm-password">Confirm Password *</label>
+              <div className="auth-password-wrap">
+                <input
+                  id="auth-confirm-password"
+                  type={showConfirmPassword ? "text" : "password"}
+                  className={`custom-input ${fieldErrors.confirmPassword ? "invalid" : ""}`}
+                  placeholder="Re-enter your password"
+                  value={confirmPassword}
+                  onChange={(e) => {
+                    setConfirmPassword(e.target.value);
+                    clearFieldError("confirmPassword");
+                  }}
+                  aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                >
+                  {showConfirmPassword ? "Hide" : "Show"}
+                </button>
+              </div>
+              {fieldErrors.confirmPassword && (
+                <span className="field-error-msg" role="alert">
+                  {fieldErrors.confirmPassword}
+                </span>
+              )}
+            </div>
+          )}
+
+          {formError && (
+            <div className="auth-form-alert" role="alert">
+              {formError}
             </div>
           )}
 
           <button
             type="submit"
+            disabled={isSubmitting}
             className="btn-primary-gradient"
             style={{ width: "100%", justifyContent: "center", padding: "12px", marginTop: "4px" }}
           >
-            {mode === "login" ? "Sign In →" : "Create Account →"}
+            {isSubmitting
+              ? mode === "login"
+                ? "Signing in..."
+                : "Creating account..."
+              : mode === "login"
+              ? "Sign In →"
+              : "Create Account →"}
           </button>
 
-          {/* Toggle between login and sign up */}
           <div style={{ textAlign: "center", marginTop: "14px", fontSize: "13px", color: "var(--text-muted)" }}>
             {mode === "login" ? (
               <>
-                Don't have an account?{" "}
+                Don&apos;t have an account?{" "}
                 <button
                   type="button"
                   style={{ background: "none", border: "none", color: "#818cf8", fontWeight: 700, cursor: "pointer" }}
-                  onClick={() => {
-                    setMode("create");
-                    setError("");
-                  }}
+                  onClick={() => handleModeSwitch("create")}
                 >
                   Sign up
                 </button>
@@ -205,10 +367,7 @@ export default function Login({ onLoginSuccess }) {
                 <button
                   type="button"
                   style={{ background: "none", border: "none", color: "#818cf8", fontWeight: 700, cursor: "pointer" }}
-                  onClick={() => {
-                    setMode("login");
-                    setError("");
-                  }}
+                  onClick={() => handleModeSwitch("login")}
                 >
                   Sign in
                 </button>
