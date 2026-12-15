@@ -11,31 +11,17 @@ export const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 // Helper function to check if email format is valid
 export function isValidEmail(email) {
-  if (!email || typeof email !== "string") return false;
-  const trimmed = email.trim();
-  if (!EMAIL_REGEX.test(trimmed)) return false;
-  const [localPart] = trimmed.split("@");
-  if (!localPart || localPart.startsWith(".") || localPart.endsWith(".") || localPart.includes("..")) {
-    return false;
-  }
-  return true;
+  if (!email) return false;
+  return EMAIL_REGEX.test(email.trim());
 }
 
-// Helper function to check if a generic web URL is valid and safe
+// Helper function to check if a generic web URL is valid
 export function isValidUrl(url) {
   if (!url || typeof url !== "string") return false;
   const trimmed = url.trim();
-  if (/^(javascript|data|vbscript):/i.test(trimmed)) return false;
-  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  try {
-    const parsed = new URL(candidate);
-    return (
-      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
-      /^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(parsed.hostname)
-    );
-  } catch {
-    return false;
-  }
+  // Allow URLs with or without http(s)://
+  const urlPattern = /^(https?:\/\/)?([\da-z.-]+)\.([a-z.]{2,6})([/\w .-]*)*\/?$/i;
+  return urlPattern.test(trimmed);
 }
 
 // Platform-specific link rules for student developer profiles
@@ -160,78 +146,6 @@ export function validatePlatformLink(platform, value) {
     isValid,
     message: isValid ? `Valid ${rule.name} link` : rule.hint
   };
-}
-
-// Utility: strip non-digits and cap at 10 characters as a string
-export function sanitizePhoneInput(rawValue = "") {
-  return String(rawValue || "").replace(/\D/g, "").slice(0, 10);
-}
-
-// StrictPhoneInput: Digits-only 10-digit Indian mobile input with mobile numeric keypad
-export function StrictPhoneInput({
-  value = "",
-  onChange,
-  onBlur,
-  placeholder = "10-digit mobile number (e.g. 9876543210)",
-  className = "custom-input",
-  required = false,
-  id,
-  name,
-  ariaInvalid = false,
-  ariaDescribedBy
-}) {
-  const handleKeyDown = (e) => {
-    const allowedKeys = [
-      "Backspace",
-      "Delete",
-      "Tab",
-      "Escape",
-      "Enter",
-      "ArrowLeft",
-      "ArrowRight",
-      "Home",
-      "End"
-    ];
-
-    if (allowedKeys.includes(e.key) || e.ctrlKey || e.metaKey) {
-      return;
-    }
-
-    if (!/^[0-9]$/.test(e.key)) {
-      e.preventDefault();
-    }
-  };
-
-  const handleChange = (e) => {
-    onChange(sanitizePhoneInput(e.target.value));
-  };
-
-  const handlePaste = (e) => {
-    e.preventDefault();
-    const pasted = e.clipboardData?.getData("text") || "";
-    onChange(sanitizePhoneInput(pasted));
-  };
-
-  return (
-    <input
-      id={id}
-      name={name}
-      type="tel"
-      inputMode="numeric"
-      maxLength={10}
-      value={value}
-      onChange={handleChange}
-      onKeyDown={handleKeyDown}
-      onPaste={handlePaste}
-      onBlur={onBlur}
-      placeholder={placeholder}
-      className={className}
-      required={required}
-      aria-invalid={ariaInvalid}
-      aria-describedby={ariaDescribedBy}
-      autoComplete="tel-national"
-    />
-  );
 }
 
 // 1. StrictNumberInput: Allows only digit keys (0-9)
