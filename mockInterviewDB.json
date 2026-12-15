@@ -599,6 +599,1560 @@
       "category": "OOP",
       "question": "Why is OOP useful?",
       "answer": "OOP can help organise larger programs into reusable, understandable components."
+    },
+    {
+      "id": 101,
+      "category": "HR",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "What does the S in the STAR behavioral interview framework stand for?",
+      "options": [
+        "Strategy",
+        "Situation",
+        "Summary",
+        "Solution"
+      ],
+      "correctIndex": 1,
+      "answer": "STAR stands for Situation, Task, Action, and Result to keep behavioral answers structured.",
+      "keyConcepts": [
+        "STAR Method",
+        "Behavioral Answers"
+      ]
+    },
+    {
+      "id": 102,
+      "category": "HR",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "Which closing approach is most effective when an interviewer asks if you have questions?",
+      "options": [
+        "Say no, everything is clear",
+        "Ask only about leave policies",
+        "Ask thoughtful questions about team workflow, onboarding, or tech stack",
+        "Ask for immediate salary negotiation"
+      ],
+      "correctIndex": 2,
+      "answer": "Asking thoughtful role and team questions demonstrates genuine preparation and curiosity.",
+      "keyConcepts": [
+        "Interviewer Questions",
+        "Preparation"
+      ]
+    },
+    {
+      "id": 103,
+      "category": "HR",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "When describing a past team conflict, what should you emphasize most?",
+      "options": [
+        "Who started the argument",
+        "How you avoided the teammate",
+        "Listening objectively and reaching a shared solution",
+        "Taking full credit for the fix alone"
+      ],
+      "correctIndex": 2,
+      "answer": "Interviewers look for calm communication, empathy, and focus on the team outcome.",
+      "keyConcepts": [
+        "Conflict Resolution",
+        "Teamwork"
+      ]
+    },
+    {
+      "id": 104,
+      "category": "HR",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "What is the best response if you do not know the answer to a technical question during HR/tech screening?",
+      "options": [
+        "Guess confidently without clarifying",
+        "Acknowledge honestly, share how you reason about it, and explain how you would verify",
+        "Change the topic immediately",
+        "Blame your college syllabus"
+      ],
+      "correctIndex": 1,
+      "answer": "Honesty paired with structured reasoning shows coachability and engineering maturity.",
+      "keyConcepts": [
+        "Honesty",
+        "Problem Solving"
+      ]
+    },
+    {
+      "id": 105,
+      "category": "HR",
+      "difficulty": "Hard",
+      "type": "objective",
+      "question": "When evaluating multiple competing internship tasks with overlapping deadlines, what is the most reliable first step?",
+      "options": [
+        "Work randomly on the shortest task",
+        "Clarify priority and impact with stakeholders before scheduling",
+        "Wait until one deadline passes",
+        "Delegate everything without tracking"
+      ],
+      "correctIndex": 1,
+      "answer": "Aligning expectations early with mentors or leads prevents silent deadline misses.",
+      "keyConcepts": [
+        "Prioritization",
+        "Stakeholder Communication"
+      ]
+    },
+    {
+      "id": 106,
+      "category": "HR",
+      "difficulty": "Easy",
+      "type": "descriptive",
+      "question": "How do you quickly ramp up when joining a project with an unfamiliar tech stack?",
+      "answer": "Read the official documentation, inspect a small working module or test, build a minimal prototype, and ask focused questions after trying.",
+      "keyConcepts": [
+        "Adaptability",
+        "Self-Learning"
+      ]
+    },
+    {
+      "id": 107,
+      "category": "HR",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "Describe a time you received critical feedback and what changed afterward.",
+      "answer": "Use STAR: explain the context, describe the feedback without defensiveness, share the concrete change you adopted, and state the measurable improvement.",
+      "keyConcepts": [
+        "Growth Mindset",
+        "Feedback"
+      ]
+    },
+    {
+      "id": 108,
+      "category": "HR",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "How do you ensure clear communication when collaborating remotely with teammates?",
+      "answer": "Summarize decisions in writing, break tasks into clear owners and deadlines, share blockers early, and confirm understanding after meetings.",
+      "keyConcepts": [
+        "Communication",
+        "Remote Collaboration"
+      ]
+    },
+    {
+      "id": 109,
+      "category": "HR",
+      "difficulty": "Hard",
+      "type": "descriptive",
+      "question": "Tell me about a time you took ownership beyond your assigned task in a team project.",
+      "answer": "Explain a gap you noticed (such as missing tests, deployment setup, or documentation), how you coordinated with teammates, and the final team impact.",
+      "keyConcepts": [
+        "Ownership",
+        "Initiative"
+      ]
+    },
+    {
+      "id": 110,
+      "category": "HR",
+      "difficulty": "Hard",
+      "type": "descriptive",
+      "question": "What do you hope to achieve in your first 90 days as a software intern or junior engineer?",
+      "answer": "Focus on understanding the codebase and engineering workflow in month one, shipping scoped tasks with code reviews in month two, and contributing independently by month three.",
+      "keyConcepts": [
+        "Career Planning",
+        "Onboarding"
+      ]
+    },
+    {
+      "id": 111,
+      "category": "Java",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "Which Java class is mutable and preferred for building strings efficiently inside a single-threaded loop?",
+      "options": [
+        "String",
+        "StringBuilder",
+        "Character",
+        "Object"
+      ],
+      "correctIndex": 1,
+      "answer": "StringBuilder modifies an internal buffer in place without allocating a new String object on every iteration.",
+      "keyConcepts": [
+        "StringBuilder",
+        "Immutability"
+      ]
+    },
+    {
+      "id": 112,
+      "category": "Java",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "Which exception hierarchy represents unchecked exceptions in Java?",
+      "options": [
+        "IOException subclasses",
+        "SQLException subclasses",
+        "RuntimeException subclasses",
+        "ClassNotFoundException"
+      ],
+      "correctIndex": 2,
+      "answer": "Subclasses of RuntimeException are unchecked and do not require explicit throws declarations.",
+      "keyConcepts": [
+        "Exceptions",
+        "RuntimeException"
+      ]
+    },
+    {
+      "id": 113,
+      "category": "Java",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "In Java, what must hold true if two objects return true for a.equals(b)?",
+      "options": [
+        "a == b must be true",
+        "a.hashCode() == b.hashCode() must be true",
+        "a.toString() must match class name",
+        "They must be primitive wrappers"
+      ],
+      "correctIndex": 1,
+      "answer": "Equal objects must produce identical hashCode() values so hash-based collections like HashMap function correctly.",
+      "keyConcepts": [
+        "equals",
+        "hashCode",
+        "HashMap"
+      ]
+    },
+    {
+      "id": 114,
+      "category": "Java",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "Where are local primitive variables and method call frames stored in the JVM?",
+      "options": [
+        "Method Area",
+        "Heap",
+        "JVM Stack",
+        "String Constant Pool"
+      ],
+      "correctIndex": 2,
+      "answer": "Each thread maintains its own JVM Stack storing local primitives, object references, and call frames, while objects live on the Heap.",
+      "keyConcepts": [
+        "JVM Memory",
+        "Stack vs Heap"
+      ]
+    },
+    {
+      "id": 115,
+      "category": "Java",
+      "difficulty": "Hard",
+      "type": "objective",
+      "question": "What happens in Java 8+ HashMap when collisions in a single bucket exceed the treeify threshold (default 8) and capacity is sufficient?",
+      "options": [
+        "HashMap throws StackOverflowError",
+        "The bucket converts from a linked list to a balanced Red-Black Tree",
+        "Duplicate keys overwrite null keys",
+        "Map automatically clears old entries"
+      ],
+      "correctIndex": 1,
+      "answer": "Java 8+ converts crowded hash buckets to balanced trees, improving worst-case bucket lookup from O(n) to O(log n).",
+      "keyConcepts": [
+        "HashMap Internals",
+        "Red-Black Tree"
+      ]
+    },
+    {
+      "id": 116,
+      "category": "Java",
+      "difficulty": "Easy",
+      "type": "descriptive",
+      "question": "Explain the difference between == and .equals() in Java.",
+      "answer": "== compares primitive values or object memory references, whereas .equals() compares logical equality when overridden by classes such as String.",
+      "keyConcepts": [
+        "Reference vs Value",
+        "equals"
+      ]
+    },
+    {
+      "id": 117,
+      "category": "Java",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "Why are Java Strings immutable and how does that help security and performance?",
+      "answer": "Immutability enables String Pool caching, guarantees thread safety, keeps hash codes cacheable for HashMap keys, and prevents unintended tampering of file paths or URLs.",
+      "keyConcepts": [
+        "String Immutability",
+        "String Pool"
+      ]
+    },
+    {
+      "id": 118,
+      "category": "Java",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "Compare ArrayList and LinkedList in Java with typical use cases.",
+      "answer": "ArrayList uses a dynamic array giving O(1) random access and better cache locality, while LinkedList uses doubly-linked nodes offering O(1) ends insertion/removal but O(n) indexed access.",
+      "keyConcepts": [
+        "Collections",
+        "ArrayList vs LinkedList"
+      ]
+    },
+    {
+      "id": 119,
+      "category": "Java",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "What is try-with-resources in Java and which interface must resources implement?",
+      "answer": "try-with-resources automatically closes opened resources at the end of the try block; resources must implement java.lang.AutoCloseable.",
+      "keyConcepts": [
+        "Resource Management",
+        "AutoCloseable"
+      ]
+    },
+    {
+      "id": 120,
+      "category": "Java",
+      "difficulty": "Hard",
+      "type": "descriptive",
+      "question": "Differentiate Comparable and Comparator in Java sorting.",
+      "answer": "Comparable defines natural ordering inside the class via compareTo(), while Comparator defines external or multiple custom sort strategies via compare().",
+      "keyConcepts": [
+        "Sorting",
+        "Comparable vs Comparator"
+      ]
+    },
+    {
+      "id": 121,
+      "category": "Python",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "Which key property distinguishes a Python tuple from a list?",
+      "options": [
+        "Tuples cannot store mixed data types",
+        "Tuples are immutable after creation",
+        "Tuples do not support indexing",
+        "Tuples are always faster to sort in place"
+      ],
+      "correctIndex": 1,
+      "answer": "Tuples are immutable sequences, making them hashable (when elements are hashable) and safe for fixed records.",
+      "keyConcepts": [
+        "Tuples",
+        "Immutability"
+      ]
+    },
+    {
+      "id": 122,
+      "category": "Python",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "What is the difference between is and == in Python?",
+      "options": [
+        "is compares types, == compares lengths",
+        "is checks object identity in memory, == checks value equality",
+        "is works only for numbers",
+        "They behave identically in all cases"
+      ],
+      "correctIndex": 1,
+      "answer": "is tests whether two variables point to the exact same object (id(a) == id(b)), while == compares values.",
+      "keyConcepts": [
+        "Object Identity",
+        "Equality"
+      ]
+    },
+    {
+      "id": 123,
+      "category": "Python",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "What does the yield keyword turn a Python function into?",
+      "options": [
+        "A recursive lambda",
+        "A lazy generator that produces values one at a time",
+        "A static class method",
+        "A compiled C extension"
+      ],
+      "correctIndex": 1,
+      "answer": "yield pauses function state and returns a generator iterator, avoiding loading entire sequences into memory.",
+      "keyConcepts": [
+        "Generators",
+        "yield"
+      ]
+    },
+    {
+      "id": 124,
+      "category": "Python",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "In Python function signatures, what do *args and **kwargs collect?",
+      "options": [
+        "Only integer and boolean arguments",
+        "Positional arguments into a tuple and keyword arguments into a dict",
+        "Global module imports",
+        "Private class attributes"
+      ],
+      "correctIndex": 1,
+      "answer": "*args captures variable positional arguments as a tuple, and **kwargs captures keyword arguments as a dictionary.",
+      "keyConcepts": [
+        "Function Arguments",
+        "args and kwargs"
+      ]
+    },
+    {
+      "id": 125,
+      "category": "Python",
+      "difficulty": "Hard",
+      "type": "objective",
+      "question": "Why should mutable objects like [] or {} be avoided as default parameter values in Python?",
+      "options": [
+        "Python raises a SyntaxError",
+        "Default values are evaluated once at function definition and shared across calls",
+        "Mutable defaults force garbage collection every line",
+        "They convert functions into tuples"
+      ],
+      "correctIndex": 1,
+      "answer": "Using default=None and initializing inside the function avoids unexpected state sharing across separate function calls.",
+      "keyConcepts": [
+        "Default Arguments",
+        "Mutability"
+      ]
+    },
+    {
+      "id": 126,
+      "category": "Python",
+      "difficulty": "Easy",
+      "type": "descriptive",
+      "question": "Compare list comprehensions with generator expressions in Python.",
+      "answer": "A list comprehension builds and stores the full list eagerly in memory ([x*2 for x in nums]), whereas a generator expression ((x*2 for x in nums)) computes items lazily on demand.",
+      "keyConcepts": [
+        "Comprehensions",
+        "Lazy Evaluation"
+      ]
+    },
+    {
+      "id": 127,
+      "category": "Python",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "Explain the difference between shallow copy and deep copy in Python.",
+      "answer": "copy.copy() duplicates only the outer container and shares nested object references, whereas copy.deepcopy() recursively clones nested objects independently.",
+      "keyConcepts": [
+        "Shallow vs Deep Copy",
+        "Memory"
+      ]
+    },
+    {
+      "id": 128,
+      "category": "Python",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "How do Python decorators work and give a practical example?",
+      "answer": "A decorator is a higher-order function that wraps another function to extend behavior (like logging, timing, or auth checks) without modifying its core body.",
+      "keyConcepts": [
+        "Decorators",
+        "Higher-Order Functions"
+      ]
+    },
+    {
+      "id": 129,
+      "category": "Python",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "Why do Python developers use virtual environments (venv)?",
+      "answer": "Virtual environments isolate project dependencies and Python package versions per project, preventing version conflicts across apps.",
+      "keyConcepts": [
+        "venv",
+        "Dependency Isolation"
+      ]
+    },
+    {
+      "id": 130,
+      "category": "Python",
+      "difficulty": "Hard",
+      "type": "descriptive",
+      "question": "What is the Global Interpreter Lock (GIL) in CPython and when should you use multiprocessing over threading?",
+      "answer": "The GIL allows only one thread to execute Python bytecode at a time in a process; threading fits I/O-bound work while multiprocessing bypasses the GIL for CPU-bound work.",
+      "keyConcepts": [
+        "GIL",
+        "Concurrency"
+      ]
+    },
+    {
+      "id": 131,
+      "category": "JavaScript",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "How does strict equality (===) differ from loose equality (==) in JavaScript?",
+      "options": [
+        "=== checks value and type without implicit coercion",
+        "=== only compares numbers",
+        "== compares object memory pointers",
+        "=== converts strings to booleans first"
+      ],
+      "correctIndex": 0,
+      "answer": "=== checks both type and value directly, avoiding subtle type-coercion bugs from ==.",
+      "keyConcepts": [
+        "Equality",
+        "Type Coercion"
+      ]
+    },
+    {
+      "id": 132,
+      "category": "JavaScript",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "Which Array method returns a brand-new transformed array of the same length?",
+      "options": [
+        "forEach()",
+        "map()",
+        "push()",
+        "splice()"
+      ],
+      "correctIndex": 1,
+      "answer": "Array.prototype.map() applies a callback to every element and returns a new array without mutating the original.",
+      "keyConcepts": [
+        "Array.map",
+        "Immutability"
+      ]
+    },
+    {
+      "id": 133,
+      "category": "JavaScript",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "What happens if you access a let or const variable before its declaration line in a block scope?",
+      "options": [
+        "Returns undefined silently",
+        "Throws a ReferenceError due to the Temporal Dead Zone",
+        "Creates a global window property",
+        "Returns null"
+      ],
+      "correctIndex": 1,
+      "answer": "let and const are hoisted into the Temporal Dead Zone until their initialization statement executes, throwing ReferenceError if accessed early.",
+      "keyConcepts": [
+        "TDZ",
+        "Scope & Hoisting"
+      ]
+    },
+    {
+      "id": 134,
+      "category": "JavaScript",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "How does Promise.all([p1, p2, p3]) behave if p2 rejects?",
+      "options": [
+        "Waits and returns only resolved results",
+        "Rejects immediately with p2s rejection reason",
+        "Retries p2 three times automatically",
+        "Returns [p1, null, p3]"
+      ],
+      "correctIndex": 1,
+      "answer": "Promise.all is fail-fast; use Promise.allSettled() if you need individual fulfillment/rejection outcomes for all promises.",
+      "keyConcepts": [
+        "Promises",
+        "Promise.all"
+      ]
+    },
+    {
+      "id": 135,
+      "category": "JavaScript",
+      "difficulty": "Hard",
+      "type": "objective",
+      "question": "Why is event delegation useful when rendering a large list of clickable items?",
+      "options": [
+        "It disables event bubbling",
+        "A single parent listener handles child clicks via event bubbling, reducing memory overhead",
+        "It bypasses the DOM entirely",
+        "It makes synchronous loops asynchronous"
+      ],
+      "correctIndex": 1,
+      "answer": "Event delegation attaches one listener on a common ancestor using event.target/closest() instead of binding hundreds of listeners.",
+      "keyConcepts": [
+        "Event Delegation",
+        "DOM Bubbling"
+      ]
+    },
+    {
+      "id": 136,
+      "category": "JavaScript",
+      "difficulty": "Easy",
+      "type": "descriptive",
+      "question": "What is a closure in JavaScript? Give a brief practical example.",
+      "answer": "A closure occurs when an inner function remembers and accesses variables from its outer lexical scope even after the outer function returns—useful for private counters or memoization.",
+      "keyConcepts": [
+        "Closures",
+        "Lexical Scope"
+      ]
+    },
+    {
+      "id": 137,
+      "category": "JavaScript",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "Explain the difference between debouncing and throttling in frontend UI events.",
+      "answer": "Debouncing delays execution until the user pauses for a wait period (e.g., search input), while throttling caps execution to at most once every N milliseconds (e.g., scroll tracking).",
+      "keyConcepts": [
+        "Debounce",
+        "Throttle",
+        "Performance"
+      ]
+    },
+    {
+      "id": 138,
+      "category": "JavaScript",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "How does hoisting behave differently for function declarations, var, let, and const?",
+      "answer": "Function declarations are hoisted with their body, var declarations hoist initialized as undefined, and let/const remain uninitialized in the Temporal Dead Zone until declared.",
+      "keyConcepts": [
+        "Hoisting",
+        "Variables"
+      ]
+    },
+    {
+      "id": 139,
+      "category": "JavaScript",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "How do arrow functions handle the this keyword differently from regular functions?",
+      "answer": "Arrow functions do not bind their own this; they inherit this lexically from the enclosing scope, whereas regular functions determine this dynamically by call site.",
+      "keyConcepts": [
+        "this Binding",
+        "Arrow Functions"
+      ]
+    },
+    {
+      "id": 140,
+      "category": "JavaScript",
+      "difficulty": "Hard",
+      "type": "descriptive",
+      "question": "How do you safely handle errors when running independent async/await calls concurrently?",
+      "answer": "Await Promise.all or Promise.allSettled inside a try/catch block so independent network calls run in parallel instead of sequentially while capturing errors cleanly.",
+      "keyConcepts": [
+        "Async/Await",
+        "Concurrency"
+      ]
+    },
+    {
+      "id": 141,
+      "category": "React",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "What pattern should you use when two sibling React components need to share and update the same state?",
+      "options": [
+        "Duplicate state in both siblings",
+        "Lift state up to their closest common ancestor",
+        "Read DOM text directly with querySelector",
+        "Store temporary UI state in window globals"
+      ],
+      "correctIndex": 1,
+      "answer": "Lifting state up keeps a single source of truth in the parent and passes state and callbacks down via props.",
+      "keyConcepts": [
+        "Lifting State Up",
+        "Props"
+      ]
+    },
+    {
+      "id": 142,
+      "category": "React",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "What must always wrap lazily loaded React components created with React.lazy()?",
+      "options": [
+        "Redux Provider",
+        "React.Suspense with a fallback UI",
+        "useCallback hook",
+        "BrowserRouter"
+      ],
+      "correctIndex": 1,
+      "answer": "React.Suspense displays a fallback loading indicator while the lazy-loaded chunk downloads.",
+      "keyConcepts": [
+        "React.lazy",
+        "Suspense"
+      ]
+    },
+    {
+      "id": 143,
+      "category": "React",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "When does the cleanup function returned inside useEffect(() => { ...; return cleanup; }, [dep]) run?",
+      "options": [
+        "Only once when the browser tab closes",
+        "Before the effect re-runs for a changed dependency and when the component unmounts",
+        "Only when an error is thrown",
+        "Before the very first render"
+      ],
+      "correctIndex": 1,
+      "answer": "React runs cleanup before re-executing the effect on dependency changes and during component unmount to prevent leaks.",
+      "keyConcepts": [
+        "useEffect",
+        "Cleanup"
+      ]
+    },
+    {
+      "id": 144,
+      "category": "React",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "What is the key difference between useMemo and useCallback?",
+      "options": [
+        "useMemo caches a computed value; useCallback caches a function reference",
+        "useCallback runs on the server only",
+        "useMemo replaces useState",
+        "Both automatically mutate Redux state"
+      ],
+      "correctIndex": 0,
+      "answer": "useMemo memoizes the return value of a calculation; useCallback memoizes the function identity itself across renders.",
+      "keyConcepts": [
+        "useMemo",
+        "useCallback"
+      ]
+    },
+    {
+      "id": 145,
+      "category": "React",
+      "difficulty": "Hard",
+      "type": "objective",
+      "question": "Why can using array indices as keys cause bugs in dynamic lists with inputs or sorting?",
+      "options": [
+        "React rejects numeric keys at build time",
+        "Reordering or inserting items shifts indices, causing React to mismatch component state across items",
+        "Array indices block CSS transitions",
+        "Keys disable useEffect"
+      ],
+      "correctIndex": 1,
+      "answer": "Stable unique IDs allow React reconciliation to match DOM elements and local state to the right data item after insertions or sorts.",
+      "keyConcepts": [
+        "Reconciliation",
+        "Keys"
+      ]
+    },
+    {
+      "id": 146,
+      "category": "React",
+      "difficulty": "Easy",
+      "type": "descriptive",
+      "question": "Explain the difference between controlled and uncontrolled form inputs in React.",
+      "answer": "Controlled inputs store and update their value via React state and onChange, giving instant validation; uncontrolled inputs let the DOM track state via refs.",
+      "keyConcepts": [
+        "Controlled Forms",
+        "Refs"
+      ]
+    },
+    {
+      "id": 147,
+      "category": "React",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "When should you avoid storing derived values in useState + useEffect?",
+      "answer": "If a value can be computed from existing props or state (like filtered lists or completion percentages), compute it during render or with useMemo to avoid redundant renders and stale state.",
+      "keyConcepts": [
+        "Derived State",
+        "useMemo"
+      ]
+    },
+    {
+      "id": 148,
+      "category": "React",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "How do React.memo, useMemo, and useCallback work together to reduce unnecessary re-renders?",
+      "answer": "React.memo skips child re-rendering if props are shallowly equal; useMemo and useCallback keep derived objects and callback prop references stable across parent re-renders.",
+      "keyConcepts": [
+        "Memoization",
+        "Re-renders"
+      ]
+    },
+    {
+      "id": 149,
+      "category": "React",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "How do you prevent stale async fetch responses from overwriting newer state in useEffect?",
+      "answer": "Track a cancelled boolean flag or AbortController inside the effect and clean it up in the return function before applying response state.",
+      "keyConcepts": [
+        "Race Conditions",
+        "useEffect Cleanup"
+      ]
+    },
+    {
+      "id": 150,
+      "category": "React",
+      "difficulty": "Hard",
+      "type": "descriptive",
+      "question": "How do Context API and Redux Toolkit complement each other in a medium-sized React app?",
+      "answer": "Context fits low-frequency shared concerns like authentication and theme, while Redux Toolkit structures global state with slices, immutable updates, and memoized selectors.",
+      "keyConcepts": [
+        "Context API",
+        "Redux Toolkit"
+      ]
+    },
+    {
+      "id": 151,
+      "category": "DSA",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "What is the time complexity of push and pop operations on a standard stack?",
+      "options": [
+        "O(1)",
+        "O(log N)",
+        "O(N)",
+        "O(N log N)"
+      ],
+      "correctIndex": 0,
+      "answer": "Stack push and pop modify only the top element, taking constant O(1) time.",
+      "keyConcepts": [
+        "Stack",
+        "Time Complexity"
+      ]
+    },
+    {
+      "id": 152,
+      "category": "DSA",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "Which traversal visits nodes level-by-level in an unweighted graph or tree?",
+      "options": [
+        "Depth-First Search (DFS)",
+        "Breadth-First Search (BFS) using a Queue",
+        "Postorder Recursion",
+        "Binary Insertion"
+      ],
+      "correctIndex": 1,
+      "answer": "BFS uses a Queue to explore all neighbors at distance d before moving to distance d+1, finding shortest unweighted paths.",
+      "keyConcepts": [
+        "BFS",
+        "Queue",
+        "Graphs"
+      ]
+    },
+    {
+      "id": 153,
+      "category": "DSA",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "What is the worst-case time complexity of Merge Sort on an array of N elements?",
+      "options": [
+        "O(N)",
+        "O(N log N)",
+        "O(N^2)",
+        "O(log N)"
+      ],
+      "correctIndex": 1,
+      "answer": "Merge Sort divides the array into halves log N times and merges in O(N), yielding O(N log N) even in the worst case.",
+      "keyConcepts": [
+        "Merge Sort",
+        "Divide and Conquer"
+      ]
+    },
+    {
+      "id": 154,
+      "category": "DSA",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "Which technique reduces brute-force O(N^2) subarray range checks into O(N) linear time?",
+      "options": [
+        "Bubble Sort",
+        "Sliding Window / Two Pointers",
+        "Recursion without base case",
+        "Adjacency Matrix"
+      ],
+      "correctIndex": 1,
+      "answer": "Sliding Window maintains a running window state and expands or shrinks endpoints so each element is processed at most twice.",
+      "keyConcepts": [
+        "Sliding Window",
+        "Two Pointers"
+      ]
+    },
+    {
+      "id": 155,
+      "category": "DSA",
+      "difficulty": "Hard",
+      "type": "objective",
+      "question": "Which data structure efficiently finds the K-th largest element in a stream of N numbers in O(N log K) time?",
+      "options": [
+        "Sorted Doubly Linked List",
+        "Min-Heap of size K",
+        "Unbounded Stack",
+        "Simple Queue"
+      ],
+      "correctIndex": 1,
+      "answer": "Keeping a Min-Heap of the K largest seen elements makes the K-th largest available at the heap root in O(1) after O(log K) updates.",
+      "keyConcepts": [
+        "Min-Heap",
+        "Priority Queue"
+      ]
+    },
+    {
+      "id": 156,
+      "category": "DSA",
+      "difficulty": "Easy",
+      "type": "descriptive",
+      "question": "Compare solving Two Sum with nested loops vs a Hash Map.",
+      "answer": "Nested loops take O(N^2) time and O(1) space; a Hash Map stores seen complements in one pass for O(N) average time and O(N) space.",
+      "keyConcepts": [
+        "Hash Map",
+        "Two Sum",
+        "Trade-offs"
+      ]
+    },
+    {
+      "id": 157,
+      "category": "DSA",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "How does Floyds Tortoise and Hare algorithm detect a cycle in a singly linked list in O(1) space?",
+      "answer": "Move a slow pointer 1 step and a fast pointer 2 steps at a time; if a cycle exists, fast eventually meets slow without extra hash set memory.",
+      "keyConcepts": [
+        "Linked List",
+        "Fast & Slow Pointers"
+      ]
+    },
+    {
+      "id": 158,
+      "category": "DSA",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "Explain the difference between BFS and DFS and when to choose each.",
+      "answer": "BFS uses a Queue for level-order exploration and shortest unweighted paths; DFS uses recursion or a Stack for backtracking, topological sort, and cycle detection.",
+      "keyConcepts": [
+        "BFS vs DFS",
+        "Graph Traversal"
+      ]
+    },
+    {
+      "id": 159,
+      "category": "DSA",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "How do hash tables handle hash collisions?",
+      "answer": "Common approaches include Separate Chaining (storing a linked list or balanced tree at each bucket) and Open Addressing (probing linearly or quadratically for the next open slot).",
+      "keyConcepts": [
+        "Hashing",
+        "Collision Resolution"
+      ]
+    },
+    {
+      "id": 160,
+      "category": "DSA",
+      "difficulty": "Hard",
+      "type": "descriptive",
+      "question": "Differentiate top-down memoization and bottom-up tabulation in Dynamic Programming.",
+      "answer": "Memoization solves recursively from the target state and caches overlapping subproblems; tabulation builds a DP table iteratively from base cases, avoiding recursion stack overhead.",
+      "keyConcepts": [
+        "Dynamic Programming",
+        "Memoization vs Tabulation"
+      ]
+    },
+    {
+      "id": 161,
+      "category": "DBMS",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "Which SQL clause filters grouped rows after GROUP BY aggregation?",
+      "options": [
+        "WHERE",
+        "HAVING",
+        "ORDER BY",
+        "DISTINCT"
+      ],
+      "correctIndex": 1,
+      "answer": "WHERE filters individual rows before grouping, whereas HAVING filters groups formed by GROUP BY.",
+      "keyConcepts": [
+        "SQL",
+        "WHERE vs HAVING"
+      ]
+    },
+    {
+      "id": 162,
+      "category": "DBMS",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "What is the key difference between a Primary Key and a Unique Key in SQL?",
+      "options": [
+        "Primary Key allows NULL values; Unique does not",
+        "A table has one Primary Key (NOT NULL), while Unique Keys allow NULLs (per SQL standard)",
+        "Unique Keys cannot be indexed",
+        "Primary Key allows duplicate rows"
+      ],
+      "correctIndex": 1,
+      "answer": "A Primary Key uniquely identifies every row and forbids NULLs; Unique constraints also enforce uniqueness while permitting NULLs.",
+      "keyConcepts": [
+        "Keys",
+        "SQL Constraints"
+      ]
+    },
+    {
+      "id": 163,
+      "category": "DBMS",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "What does Atomicity in ACID transactions guarantee?",
+      "options": [
+        "Data is always compressed",
+        "Either all operations in a transaction succeed together or all roll back cleanly",
+        "Multiple tables merge into one",
+        "Queries automatically bypass locks"
+      ],
+      "correctIndex": 1,
+      "answer": "Atomicity ensures partial updates never persist if a transaction fails midway.",
+      "keyConcepts": [
+        "ACID",
+        "Transactions"
+      ]
+    },
+    {
+      "id": 164,
+      "category": "DBMS",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "What does a LEFT JOIN return compared to an INNER JOIN?",
+      "options": [
+        "Only unmatched rows from the right table",
+        "All rows from the left table plus matching rows from the right table (NULL when unmatched)",
+        "A Cartesian product of both tables",
+        "Only rows matching NULL"
+      ],
+      "correctIndex": 1,
+      "answer": "LEFT JOIN retains every left-table record even if no corresponding right-table match exists.",
+      "keyConcepts": [
+        "SQL Joins",
+        "LEFT JOIN"
+      ]
+    },
+    {
+      "id": 165,
+      "category": "DBMS",
+      "difficulty": "Hard",
+      "type": "objective",
+      "question": "What is the main trade-off of adding multiple B-Tree indexes on a write-heavy table?",
+      "options": [
+        "SELECT queries slow down while INSERT gets faster",
+        "SELECT searches become faster, while INSERT/UPDATE/DELETE pay extra index maintenance overhead",
+        "Foreign keys stop working",
+        "Normalization drops to 1NF"
+      ],
+      "correctIndex": 1,
+      "answer": "Indexes speed up read lookups via balanced tree traversal but require updating index structures on every write.",
+      "keyConcepts": [
+        "Indexing",
+        "B-Tree Trade-offs"
+      ]
+    },
+    {
+      "id": 166,
+      "category": "DBMS",
+      "difficulty": "Easy",
+      "type": "descriptive",
+      "question": "Differentiate DELETE, TRUNCATE, and DROP in SQL.",
+      "answer": "DELETE removes selected rows with WHERE and can roll back; TRUNCATE quickly clears all rows from a table keeping its structure; DROP removes the entire table schema and data.",
+      "keyConcepts": [
+        "DDL vs DML",
+        "SQL Commands"
+      ]
+    },
+    {
+      "id": 167,
+      "category": "DBMS",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "Explain 1NF, 2NF, and 3NF briefly with a simple example.",
+      "answer": "1NF requires atomic column values; 2NF removes partial dependencies on composite keys; 3NF removes transitive non-key dependencies (e.g., moving department name out of an employee table into a departments table).",
+      "keyConcepts": [
+        "Normalization",
+        "Database Design"
+      ]
+    },
+    {
+      "id": 168,
+      "category": "DBMS",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "How does database indexing work and when might an index NOT be helpful?",
+      "answer": "Indexes build ordered lookup structures (like B-Trees) pointing to disk rows; on very small tables, low-cardinality columns, or write-heavy append tables, index overhead can outweigh benefits.",
+      "keyConcepts": [
+        "Indexes",
+        "Query Performance"
+      ]
+    },
+    {
+      "id": 169,
+      "category": "DBMS",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "How would you design tables for a Many-to-Many relationship such as Students and Courses?",
+      "answer": "Use a junction/bridge table (e.g., enrollments) holding foreign keys student_id and course_id with a composite primary key or unique constraint.",
+      "keyConcepts": [
+        "ER Modeling",
+        "Junction Table"
+      ]
+    },
+    {
+      "id": 170,
+      "category": "DBMS",
+      "difficulty": "Hard",
+      "type": "descriptive",
+      "question": "What is a dirty read in SQL transactions and how do isolation levels prevent it?",
+      "answer": "A dirty read happens when Transaction A reads uncommitted changes made by Transaction B that later roll back; READ COMMITTED or higher isolation levels prevent dirty reads.",
+      "keyConcepts": [
+        "Isolation Levels",
+        "Concurrency Control"
+      ]
+    },
+    {
+      "id": 171,
+      "category": "Operating Systems",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "What do threads belonging to the same process share?",
+      "options": [
+        "Individual CPU registers and call stacks",
+        "Code section, data section, heap, and open files",
+        "Only hardware interrupts",
+        "Nothing at all"
+      ],
+      "correctIndex": 1,
+      "answer": "Threads share the process address space (heap, globals, files) while keeping separate stacks and register states.",
+      "keyConcepts": [
+        "Threads vs Processes",
+        "Memory"
+      ]
+    },
+    {
+      "id": 172,
+      "category": "Operating Systems",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "What triggers a Page Fault in a virtual memory system?",
+      "options": [
+        "CPU clock overclocking",
+        "A program accesses a valid virtual page not currently loaded in physical RAM",
+        "Stack overflow only",
+        "Formatting a disk drive"
+      ],
+      "correctIndex": 1,
+      "answer": "On a page fault, the OS loads the missing page from disk swap into a free RAM frame and updates the page table.",
+      "keyConcepts": [
+        "Virtual Memory",
+        "Page Fault"
+      ]
+    },
+    {
+      "id": 173,
+      "category": "Operating Systems",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "How does a binary Mutex differ conceptually from a Semaphore?",
+      "options": [
+        "Mutex enforces single-thread ownership for locking/unlocking; Semaphore signals resource counts",
+        "Semaphores cannot block threads",
+        "Mutex only works in Python",
+        "They are hardware CPU caches"
+      ],
+      "correctIndex": 0,
+      "answer": "A mutex is owned by the locking thread for mutual exclusion, whereas a counting semaphore coordinates access to N instances or cross-thread signaling.",
+      "keyConcepts": [
+        "Synchronization",
+        "Mutex vs Semaphore"
+      ]
+    },
+    {
+      "id": 174,
+      "category": "Operating Systems",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "Which CPU scheduling algorithm assigns every ready process a fixed time quantum in cyclic order?",
+      "options": [
+        "First-Come First-Served",
+        "Shortest Job First",
+        "Round Robin",
+        "Priority Non-Preemptive"
+      ],
+      "correctIndex": 2,
+      "answer": "Round Robin guarantees fair response times across interactive tasks using preemptive time-slicing.",
+      "keyConcepts": [
+        "CPU Scheduling",
+        "Round Robin"
+      ]
+    },
+    {
+      "id": 175,
+      "category": "Operating Systems",
+      "difficulty": "Hard",
+      "type": "objective",
+      "question": "What is thrashing in operating systems?",
+      "options": [
+        "High CPU throughput due to caching",
+        "Excessive paging activity leaving minimal CPU time for useful execution",
+        "Deleting temporary kernel files",
+        "Running multiple monitors"
+      ],
+      "correctIndex": 1,
+      "answer": "Thrashing occurs when working sets exceed physical RAM, causing constant page faults and disk swapping.",
+      "keyConcepts": [
+        "Thrashing",
+        "Working Set"
+      ]
+    },
+    {
+      "id": 176,
+      "category": "Operating Systems",
+      "difficulty": "Easy",
+      "type": "descriptive",
+      "question": "Explain what happens during a CPU context switch.",
+      "answer": "The OS saves the current process or threads state (program counter, registers, stack pointer) into its PCB/TCB and loads the next scheduled tasks saved state.",
+      "keyConcepts": [
+        "Context Switch",
+        "PCB"
+      ]
+    },
+    {
+      "id": 177,
+      "category": "Operating Systems",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "Compare Paging and Segmentation in memory management.",
+      "answer": "Paging splits memory into fixed-size frames/pages eliminating external fragmentation; segmentation divides memory into variable logical units like code, stack, and heap.",
+      "keyConcepts": [
+        "Paging",
+        "Segmentation"
+      ]
+    },
+    {
+      "id": 178,
+      "category": "Operating Systems",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "What is starvation in Priority Scheduling and how does Aging solve it?",
+      "answer": "Low-priority processes can wait indefinitely when high-priority tasks keep arriving; Aging gradually increases a waiting processs priority over time.",
+      "keyConcepts": [
+        "Starvation",
+        "Aging"
+      ]
+    },
+    {
+      "id": 179,
+      "category": "Operating Systems",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "Why do operating systems separate User Mode and Kernel Mode?",
+      "answer": "Restricting user programs from direct hardware or memory-table access protects system stability and enforces security boundaries via controlled system calls.",
+      "keyConcepts": [
+        "Kernel Mode",
+        "System Calls"
+      ]
+    },
+    {
+      "id": 180,
+      "category": "Operating Systems",
+      "difficulty": "Hard",
+      "type": "descriptive",
+      "question": "How can an OS prevent deadlocks in practice?",
+      "answer": "Break at least one Coffman condition—such as enforcing a strict global lock acquisition ordering to eliminate circular wait or requesting locks safely with timeouts.",
+      "keyConcepts": [
+        "Deadlock Prevention",
+        "Lock Ordering"
+      ]
+    },
+    {
+      "id": 181,
+      "category": "AI/ML",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "Which evaluation metric combines Precision and Recall into a single harmonic mean?",
+      "options": [
+        "Mean Squared Error",
+        "F1-Score",
+        "R-Squared",
+        "Euclidean Distance"
+      ],
+      "correctIndex": 1,
+      "answer": "F1 = 2 * (Precision * Recall) / (Precision + Recall), balancing false positives and false negatives.",
+      "keyConcepts": [
+        "Metrics",
+        "F1-Score"
+      ]
+    },
+    {
+      "id": 182,
+      "category": "AI/ML",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "Why is k-fold cross-validation useful when evaluating an ML model?",
+      "options": [
+        "It doubles raw dataset rows artificially",
+        "It tests generalization across multiple train/validation splits rather than one lucky split",
+        "It skips feature preprocessing",
+        "It eliminates need for labels"
+      ],
+      "correctIndex": 1,
+      "answer": "Evaluating across k folds gives a more stable estimate of out-of-sample model performance.",
+      "keyConcepts": [
+        "Cross-Validation",
+        "Model Evaluation"
+      ]
+    },
+    {
+      "id": 183,
+      "category": "AI/ML",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "Which algorithms benefit most from feature scaling (StandardScaler / MinMaxScaler)?",
+      "options": [
+        "Decision Trees only",
+        "Distance-based and gradient-based models like KNN, SVM, and Logistic Regression",
+        "Random Forest splits only",
+        "Naive Bayes label encoding"
+      ],
+      "correctIndex": 1,
+      "answer": "Large-scale features dominate Euclidean distances and slow gradient convergence unless features are scaled comparably.",
+      "keyConcepts": [
+        "Feature Scaling",
+        "Preprocessing"
+      ]
+    },
+    {
+      "id": 184,
+      "category": "AI/ML",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "What typically indicates high variance (overfitting) in a machine learning model?",
+      "options": [
+        "Low accuracy on both train and test sets",
+        "Very high training accuracy paired with poor validation/test accuracy",
+        "Zero training loss in one epoch",
+        "Equal precision and recall"
+      ],
+      "correctIndex": 1,
+      "answer": "An overfitted model memorizes training noise and fails to generalize to unseen data.",
+      "keyConcepts": [
+        "Bias-Variance Tradeoff",
+        "Overfitting"
+      ]
+    },
+    {
+      "id": 185,
+      "category": "AI/ML",
+      "difficulty": "Hard",
+      "type": "objective",
+      "question": "When predicting rare fraud cases (1% positive class), which metric pair is far more informative than raw accuracy?",
+      "options": [
+        "Training Loss and Epoch Time",
+        "Precision-Recall AUC and Recall/F1",
+        "R-Squared and RMSE",
+        "Mean Absolute Error"
+      ],
+      "correctIndex": 1,
+      "answer": "Predicting always negative gives 99% accuracy on 1% positives, so Precision, Recall, and PR-AUC reflect real detection quality.",
+      "keyConcepts": [
+        "Imbalanced Data",
+        "Precision vs Recall"
+      ]
+    },
+    {
+      "id": 186,
+      "category": "AI/ML",
+      "difficulty": "Easy",
+      "type": "descriptive",
+      "question": "Why can accuracy be misleading on imbalanced classification datasets?",
+      "answer": "If 95% of samples belong to one class, a trivial classifier predicting the majority class scores 95% accuracy without learning the minority class; use Precision, Recall, F1, or ROC/PR-AUC.",
+      "keyConcepts": [
+        "Class Imbalance",
+        "Metrics"
+      ]
+    },
+    {
+      "id": 187,
+      "category": "AI/ML",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "Compare L1 (Lasso) and L2 (Ridge) regularization.",
+      "answer": "Both penalize large weights to curb overfitting: L1 adds |w| pushing unimportant weights to zero for feature selection, while L2 adds w^2 shrinking weights smoothly.",
+      "keyConcepts": [
+        "Regularization",
+        "L1 vs L2"
+      ]
+    },
+    {
+      "id": 188,
+      "category": "AI/ML",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "Explain how Gradient Descent updates model weights and the role of the learning rate.",
+      "answer": "Gradient Descent moves parameters opposite the loss gradient multiplied by the learning rate; too small converges slowly while too large overshoots the minimum.",
+      "keyConcepts": [
+        "Gradient Descent",
+        "Learning Rate"
+      ]
+    },
+    {
+      "id": 189,
+      "category": "AI/ML",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "What is data leakage in ML pipelines and how do you prevent it?",
+      "answer": "Data leakage happens when test/future information leaks into training (e.g., fitting a scaler on the whole dataset before splitting). Always fit preprocessing transformers on training data only.",
+      "keyConcepts": [
+        "Data Leakage",
+        "Pipelines"
+      ]
+    },
+    {
+      "id": 190,
+      "category": "AI/ML",
+      "difficulty": "Hard",
+      "type": "descriptive",
+      "question": "How do Decision Trees select which feature to split on at each node?",
+      "answer": "They choose the split minimizing node impurity, measured via Gini Impurity or Entropy / Information Gain (classification) or MSE reduction (regression).",
+      "keyConcepts": [
+        "Decision Trees",
+        "Gini vs Entropy"
+      ]
+    },
+    {
+      "id": 191,
+      "category": "OOP",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "Which SOLID principle states that a class should have only one reason to change?",
+      "options": [
+        "Open-Closed Principle",
+        "Single Responsibility Principle",
+        "Interface Segregation Principle",
+        "Dependency Inversion Principle"
+      ],
+      "correctIndex": 1,
+      "answer": "Single Responsibility keeps classes focused on one cohesive responsibility, improving maintainability and testing.",
+      "keyConcepts": [
+        "SOLID",
+        "Single Responsibility"
+      ]
+    },
+    {
+      "id": 192,
+      "category": "OOP",
+      "difficulty": "Easy",
+      "type": "objective",
+      "question": "Which concept represents compile-time polymorphism?",
+      "options": [
+        "Method Overriding",
+        "Method Overloading",
+        "Abstract Inheritance",
+        "Composition"
+      ],
+      "correctIndex": 1,
+      "answer": "Method Overloading resolves which method signature to invoke at compile time based on parameter types and counts.",
+      "keyConcepts": [
+        "Polymorphism",
+        "Overloading"
+      ]
+    },
+    {
+      "id": 193,
+      "category": "OOP",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "What is the key relationship modeled by Composition over Inheritance?",
+      "options": [
+        "is-a relationship",
+        "has-a relationship where components are owned by the parent",
+        "static global sharing",
+        "multiple class extension"
+      ],
+      "correctIndex": 1,
+      "answer": "Favoring composition (has-a) reduces fragile base-class coupling and lets behavior change cleanly at runtime.",
+      "keyConcepts": [
+        "Composition",
+        "Design Principles"
+      ]
+    },
+    {
+      "id": 194,
+      "category": "OOP",
+      "difficulty": "Medium",
+      "type": "objective",
+      "question": "What does the Liskov Substitution Principle require for subclasses?",
+      "options": [
+        "Subclasses must expose all private fields",
+        "Subclasses should be substitutable for their base class without breaking correctness",
+        "Every class must have at least two subclasses",
+        "Subclasses cannot implement interfaces"
+      ],
+      "correctIndex": 1,
+      "answer": "Derived types must honor the contracts expected from the base type.",
+      "keyConcepts": [
+        "SOLID",
+        "Liskov Substitution"
+      ]
+    },
+    {
+      "id": 195,
+      "category": "OOP",
+      "difficulty": "Hard",
+      "type": "objective",
+      "question": "What causes the Diamond Problem in object-oriented languages?",
+      "options": [
+        "Circular constructor recursion",
+        "Two parent classes inherit from a common ancestor and a child inherits from both",
+        "Too many private fields",
+        "Missing getter methods"
+      ],
+      "correctIndex": 1,
+      "answer": "Multiple class inheritance creates ambiguity about which parent implementation to inherit; Java avoids this via classes + explicit interface default overrides.",
+      "keyConcepts": [
+        "Multiple Inheritance",
+        "Diamond Problem"
+      ]
+    },
+    {
+      "id": 196,
+      "category": "OOP",
+      "difficulty": "Easy",
+      "type": "descriptive",
+      "question": "Distinguish Association, Aggregation, and Composition with short examples.",
+      "answer": "Association is a general uses relationship (Student-Teacher); Aggregation is a weak has-a where parts outlive the whole (Department-Faculty); Composition is strong ownership where parts depend on the whole (House-Room).",
+      "keyConcepts": [
+        "UML Relationships",
+        "Composition vs Aggregation"
+      ]
+    },
+    {
+      "id": 197,
+      "category": "OOP",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "When should you prefer an Interface over an Abstract Class?",
+      "answer": "Choose an interface to define a capability contract across unrelated classes (e.g., Comparable, Serializable); choose an abstract class when closely related classes share state and base code.",
+      "keyConcepts": [
+        "Interface vs Abstract Class",
+        "Abstraction"
+      ]
+    },
+    {
+      "id": 198,
+      "category": "OOP",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "Explain the Open-Closed Principle with a practical coding scenario.",
+      "answer": "Classes should be open for extension but closed for modification—for example, adding a new payment strategy by implementing a PaymentProcessor interface instead of editing switch statements.",
+      "keyConcepts": [
+        "SOLID",
+        "Open-Closed Principle"
+      ]
+    },
+    {
+      "id": 199,
+      "category": "OOP",
+      "difficulty": "Medium",
+      "type": "descriptive",
+      "question": "How does the Dependency Inversion Principle improve unit testing?",
+      "answer": "High-level modules depend on abstractions (interfaces) rather than concrete implementations, allowing tests to inject lightweight mocks instead of live databases or APIs.",
+      "keyConcepts": [
+        "Dependency Inversion",
+        "Testability"
+      ]
+    },
+    {
+      "id": 200,
+      "category": "OOP",
+      "difficulty": "Hard",
+      "type": "descriptive",
+      "question": "How do you design a truly immutable class in OOP?",
+      "answer": "Mark the class and fields final/readonly, omit setters, initialize fields via constructor, and perform defensive copying for any mutable reference fields passed in or returned.",
+      "keyConcepts": [
+        "Immutability",
+        "Defensive Copying"
+      ]
     }
   ]
 }
