@@ -9,58 +9,30 @@ export const topics = [
       {
         id: "arr-1",
         title: "Two Sum",
-        difficulty: "Easy",
         prompt: "Given an array of integers nums and an integer target, return indices of the two numbers such that they add up to target.",
-        inputFormat: "Array nums and integer target.",
-        outputFormat: "JSON array of two 0-based indices, e.g. [ 0, 1 ].",
-        constraints: "2 <= nums.length <= 10^4; exactly one valid pair exists.",
-        starterCode: "function twoSum(nums, target) {\n  const map = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const complement = target - nums[i];\n    if (map.has(complement)) {\n      return [map.get(complement), i];\n    }\n    map.set(nums[i], i);\n  }\n  return [];\n}\n\nconsole.log(JSON.stringify(twoSum([2, 7, 11, 15], 9)));\n",
-        sampleTest: "Input: nums = [2, 7, 11, 15], target = 9 => Output: [0,1]",
-        testCases: [
-          { input: "", expectedOutput: "[0,1]" }
-        ]
+        starterCode: "function twoSum(nums, target) {\n  const map = new Map();\n  for (let i = 0; i < nums.length; i++) {\n    const complement = target - nums[i];\n    if (map.has(complement)) {\n      return [map.get(complement), i];\n    }\n    map.set(nums[i], i);\n  }\n  return [];\n}\n\nconsole.log(twoSum([2, 7, 11, 15], 9)); // [0, 1]",
+        sampleTest: "Input: nums = [2, 7, 11, 15], target = 9 => Output: [0, 1]"
       },
       {
         id: "arr-2",
         title: "Find the Largest and Second Largest Element",
-        difficulty: "Easy",
         prompt: "Write a function that returns the largest and second largest distinct numbers in an integer array.",
-        inputFormat: "Integer array nums.",
-        outputFormat: "Object or pair showing largest and secondLargest.",
-        constraints: "2 <= arr.length <= 10^5.",
-        starterCode: "// Language: JavaScript\nfunction findTwoLargest(arr) {\n  let first = -Infinity;\n  let second = -Infinity;\n  \n  for (let num of arr) {\n    if (num > first) {\n      second = first;\n      first = num;\n    } else if (num > second && num !== first) {\n      second = num;\n    }\n  }\n  \n  return `${first} ${second}`;\n}\n\nconsole.log(findTwoLargest([12, 35, 1, 10, 34, 1]));\n",
-        sampleTest: "Input: [12, 35, 1, 10, 34, 1] => Output: 35 34",
-        testCases: [
-          { input: "", expectedOutput: "35 34" }
-        ]
+        starterCode: "// Language: JavaScript\nfunction findTwoLargest(arr) {\n  let first = -Infinity;\n  let second = -Infinity;\n  \n  for (let num of arr) {\n    if (num > first) {\n      second = first;\n      first = num;\n    } else if (num > second && num !== first) {\n      second = num;\n    }\n  }\n  \n  return { largest: first, secondLargest: second };\n}\n\nconsole.log(findTwoLargest([12, 35, 1, 10, 34, 1]));",
+        sampleTest: "Input: [12, 35, 1, 10, 34, 1] => Output: { largest: 35, secondLargest: 34 }"
       },
       {
         id: "arr-3",
         title: "Reverse an Array In-Place",
-        difficulty: "Easy",
         prompt: "Reverse an array without allocating extra array space using two pointers.",
-        inputFormat: "Integer array arr.",
-        outputFormat: "JSON array in reversed order.",
-        constraints: "1 <= arr.length <= 10^5; O(1) extra space.",
-        starterCode: "function reverseArray(arr) {\n  let left = 0, right = arr.length - 1;\n  while (left < right) {\n    [arr[left], arr[right]] = [arr[right], arr[left]];\n    left++;\n    right--;\n  }\n  return arr;\n}\n\nconsole.log(JSON.stringify(reverseArray([1, 2, 3, 4, 5])));\n",
-        sampleTest: "Input: [1, 2, 3, 4, 5] => Output: [5,4,3,2,1]",
-        testCases: [
-          { input: "", expectedOutput: "[5,4,3,2,1]" }
-        ]
+        starterCode: "function reverseArray(arr) {\n  let left = 0, right = arr.length - 1;\n  while (left < right) {\n    [arr[left], arr[right]] = [arr[right], arr[left]];\n    left++;\n    right--;\n  }\n  return arr;\n}\n\nconsole.log(reverseArray([1, 2, 3, 4, 5]));",
+        sampleTest: "Input: [1, 2, 3, 4, 5] => Output: [5, 4, 3, 2, 1]"
       },
       {
         id: "arr-4",
         title: "Move Zeroes to End",
-        difficulty: "Medium",
         prompt: "Given an array of integers, move all 0's to the end while maintaining the relative order of non-zero elements.",
-        inputFormat: "Integer array nums.",
-        outputFormat: "JSON array with zeroes shifted to the end.",
-        constraints: "1 <= nums.length <= 10^4; in-place modification.",
-        starterCode: "function moveZeroes(nums) {\n  let lastNonZero = 0;\n  for (let i = 0; i < nums.length; i++) {\n    if (nums[i] !== 0) {\n      [nums[lastNonZero], nums[i]] = [nums[i], nums[lastNonZero]];\n      lastNonZero++;\n    }\n  }\n  return nums;\n}\n\nconsole.log(JSON.stringify(moveZeroes([0, 1, 0, 3, 12])));\n",
-        sampleTest: "Input: [0, 1, 0, 3, 12] => Output: [1,3,12,0,0]",
-        testCases: [
-          { input: "", expectedOutput: "[1,3,12,0,0]" }
-        ]
+        starterCode: "function moveZeroes(nums) {\n  let lastNonZero = 0;\n  for (let i = 0; i < nums.length; i++) {\n    if (nums[i] !== 0) {\n      [nums[lastNonZero], nums[i]] = [nums[i], nums[lastNonZero]];\n      lastNonZero++;\n    }\n  }\n  return nums;\n}\n\nconsole.log(moveZeroes([0, 1, 0, 3, 12]));",
+        sampleTest: "Input: [0, 1, 0, 3, 12] => Output: [1, 3, 12, 0, 0]"
       }
     ]
   },
