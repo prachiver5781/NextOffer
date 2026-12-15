@@ -631,6 +631,8 @@ export const CODEFORCES_FALLBACK_PROBLEMS = [
 
 const CACHE_KEY = "nextoffer_all_api_questions_v2";
 const CACHE_TTL = 3 * 60 * 60 * 1000; // 3 hours
+const LEETCODE_API_BASE = (import.meta.env.VITE_QUESTIONS_API_URL || "https://alfa-leetcode-api.onrender.com").replace(/\/+$/, "");
+const CODEFORCES_API_URL = import.meta.env.VITE_CODEFORCES_API_URL || "https://codeforces.com/api/problemset.problems";
 
 export async function fetchAllApiQuestions() {
   // Check sessionStorage cache
@@ -649,7 +651,7 @@ export async function fetchAllApiQuestions() {
 
   // 1. Fetch LeetCode API asynchronously with fallback
   try {
-    const response = await fetch("https://alfa-leetcode-api.onrender.com/problems?limit=60");
+    const response = await fetch(`${LEETCODE_API_BASE}/problems?limit=60`);
     if (response.ok) {
       const data = await response.json();
       if (Array.isArray(data.problemsetQuestionList)) {
@@ -679,7 +681,7 @@ export async function fetchAllApiQuestions() {
 
   // 2. Fetch Codeforces API asynchronously with fallback
   try {
-    const response = await fetch("https://codeforces.com/api/problemset.problems");
+    const response = await fetch(CODEFORCES_API_URL);
     if (response.ok) {
       const data = await response.json();
       if (data.status === "OK" && Array.isArray(data.result?.problems)) {
