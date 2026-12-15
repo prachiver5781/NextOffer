@@ -1,319 +1,226 @@
-
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import React, { Suspense, useEffect, useMemo, useRef, useState, useCallback, useContext } from "react";
 import "./styles/MockInterview.css";
 import { saveSubmission } from "./submissionUtils";
 import mockInterviewDB from "../mockInterviewDB.json";
+import { AuthContext } from "./context/AuthContext";
+import InterviewSetup from "./components/interview/InterviewSetup";
+import InterviewTimer from "./components/interview/InterviewTimer";
+import InterviewProgress from "./components/interview/InterviewProgress";
+import InterviewQuestion from "./components/interview/InterviewQuestion";
+import {
+  INTERVIEW_CATEGORIES,
+  buildCombinedQuestionBank,
+  buildInterviewQuestionSet,
+  evaluateInterviewSubmission,
+  loadUserInterviewPrefs,
+  saveUserInterviewPrefs
+} from "./utils/interviewUtils";
+
+const InterviewReport = React.lazy(() => import("./components/interview/InterviewReport"));
 
 const QUESTIONS_PER_PAGE = 8;
 
-export default function MockInterview() {
+export default function MockInterview({ currentUser: propsUser }) {
+  const auth = useContext(AuthContext);
+  const currentUser = propsUser || auth?.currentUser || null;
+  const userKey = currentUser?.id || currentUser?.email || "guest";
+
   const [questions, setQuestions] = useState([]);
   const [category, setCategory] = useState("All");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [showAnswers, setShowAnswers] = useState({});
-  const [learned, setLearned] = useState([]);
+  const [learned, setLearned] = useState(() => loadUserInterviewPrefs(currentUser, "learned", []));
+  const [bookmarked, setBookmarked] = useState(() => loadUserInterviewPrefs(currentUser, "bookmarked", []));
+  const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [mode, setMode] = useState("library");
-  const [interviewCategory, setInterviewCategory] = useState("Mixed");
-  const [bookmarked, setBookmarked] = useState([]);
-  const [showBookmarkedOnly, setShowBookmarkedOnly] = useState(false);
-  const [performance, setPerformance] = useState(null);
-  const submissionSaved = useRef(false);
 
+  // Setup state
+  const [interviewCategory, setInterviewCategory] = useState("Mixed");
+  const [interviewDifficulty, setInterviewDifficulty] = useState("All");
+  const [questionCount, setQuestionCount] = useState(5);
+  const [durationMinutes, setDurationMinutes] = useState(10);
+
+  // Session state
   const [interviewQuestions, setInterviewQuestions] = useState([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answer, setAnswer] = useState("");
   const [userAnswers, setUserAnswers] = useState({});
-  const [secondsLeft, setSecondsLeft] = useState(600);
   const [finished, setFinished] = useState(false);
-  
-  // Submission confirmation modal and loading state
+  const [report, setReport] = useState(null);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Fetch questions from the API
+  const submissionSavedRef = useRef(false);
+  const elapsedSecondsRef = useRef(0);
+
   useEffect(() => {
-    // Load the interview questions from the local data folder.
-    // This avoids requiring a separate JSON Server process to run the app.
+    setLearned(loadUserInterviewPrefs(currentUser, "learned", []));
+    setBookmarked(loadUserInterviewPrefs(currentUser, "bookmarked", []));
+  }, [userKey]);
+
+  useEffect(() => {
     try {
-      const data = Array.isArray(mockInterviewDB)
+      const raw = Array.isArray(mockInterviewDB)
         ? mockInterviewDB
-        : mockInterviewDB.questions || [];
-      setQuestions(data);
-      if (data.length === 0) setError("No interview questions were found in the local question bank.");
-    } catch (loadError) {
+        : mockInterviewDB?.questions || [];
+      const combined = buildCombinedQuestionBank(raw);
+      setQuestions(combined);
+      if (combined.length === 0) {
+        setError("No interview questions were found in the local question bank.");
+      }
+    } catch {
       setError("Unable to load the local interview question bank.");
     } finally {
       setLoading(false);
     }
-
-    try {
-      const saved = JSON.parse(
-        localStorage.getItem("nextoffer-learned") || "[]"
-      );
-      setLearned(saved);
-    } catch {
-      setLearned([]);
-    }
-    try {
-      setBookmarked(JSON.parse(localStorage.getItem("nextoffer-bookmarked") || "[]"));
-    } catch {
-      setBookmarked([]);
-    }
   }, []);
 
-  // Interview timer
-  useEffect(() => {
-    if (mode !== "interview" || finished) {
+  const toggleLearned = useCallback(
+    (id) => {
+      setLearned((prev) => {
+        const updated = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
+        saveUserInterviewPrefs(currentUser, "learned", updated);
+        return updated;
+      });
+    },
+    [currentUser]
+  );
+
+  const toggleBookmark = useCallback(
+    (id) => {
+      setBookmarked((prev) => {
+        const updated = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
+        saveUserInterviewPrefs(currentUser, "bookmarked", updated);
+        return updated;
+      });
+    },
+    [currentUser]
+  );
+
+  const startInterview = useCallback(() => {
+    const selected = buildInterviewQuestionSet(questions, {
+      category: interviewCategory,
+      difficulty: interviewDifficulty,
+      count: questionCount
+    });
+    if (selected.length === 0) {
+      setError("No questions are available for this configuration.");
       return;
     }
 
-    if (secondsLeft <= 0) {
-      executeSubmitInterview();
-      return;
-    }
-
-    const timerId = setTimeout(() => {
-      setSecondsLeft(secondsLeft - 1);
-    }, 1000);
-
-    return () => clearTimeout(timerId);
-  }, [mode, finished, secondsLeft]);
-
-  function toggleLearned(id) {
-    let updated;
-
-    if (learned.includes(id)) {
-      updated = learned.filter((item) => item !== id);
-    } else {
-      updated = [...learned, id];
-    }
-
-    setLearned(updated);
-    localStorage.setItem(
-      "nextoffer-learned",
-      JSON.stringify(updated)
-    );
-  }
-
-  function toggleBookmark(id) {
-    const updated = bookmarked.includes(id)
-      ? bookmarked.filter((item) => item !== id)
-      : [...bookmarked, id];
-    setBookmarked(updated);
-    localStorage.setItem("nextoffer-bookmarked", JSON.stringify(updated));
-  }
-
-  function startInterview() {
-    const pool = interviewCategory === "Mixed"
-      ? questions
-      : questions.filter((item) => item.category === interviewCategory);
-    if (pool.length === 0) {
-      setError("No questions are available for this category.");
-      return;
-    }
-    const shuffled = [...pool].sort(() => Math.random() - 0.5);
-    setInterviewQuestions(shuffled.slice(0, Math.min(5, shuffled.length)));
+    setInterviewQuestions(selected);
     setCurrentIndex(0);
-    setAnswer("");
     setUserAnswers({});
-    setSecondsLeft(600);
     setFinished(false);
-    setPerformance(null);
+    setReport(null);
     setShowConfirmModal(false);
-    setIsSubmitting(false);
-    submissionSaved.current = false;
+    submissionSavedRef.current = false;
+    elapsedSecondsRef.current = 0;
     setMode("interview");
-  }
+  }, [questions, interviewCategory, interviewDifficulty, questionCount]);
 
-  // Navigate directly to any question via navigator pill
-  function goToQuestion(targetIndex) {
-    const currentQ = interviewQuestions[currentIndex];
-    const updated = {
-      ...userAnswers,
-      ...(currentQ ? { [currentQ.id]: answer } : {})
-    };
-    setUserAnswers(updated);
-    setCurrentIndex(targetIndex);
-    const targetQ = interviewQuestions[targetIndex];
-    setAnswer(targetQ ? updated[targetQ.id] || "" : "");
-  }
+  const executeSubmitInterview = useCallback(() => {
+    if (submissionSavedRef.current) return;
+    submissionSavedRef.current = true;
 
-  // Move to next question or prompt modal on last question
-  function nextQuestion() {
-    const currentQ = interviewQuestions[currentIndex];
-    if (!currentQ) return;
-
-    const updated = {
-      ...userAnswers,
-      [currentQ.id]: answer
-    };
-    setUserAnswers(updated);
-
-    if (currentIndex < interviewQuestions.length - 1) {
-      const nextIdx = currentIndex + 1;
-      setCurrentIndex(nextIdx);
-      setAnswer(updated[interviewQuestions[nextIdx].id] || "");
-    } else {
-      promptSubmitInterview(updated);
-    }
-  }
-
-  // Move to previous question
-  function prevQuestion() {
-    if (currentIndex <= 0) return;
-    const currentQ = interviewQuestions[currentIndex];
-    const updated = {
-      ...userAnswers,
-      ...(currentQ ? { [currentQ.id]: answer } : {})
-    };
-    setUserAnswers(updated);
-    const prevIdx = currentIndex - 1;
-    setCurrentIndex(prevIdx);
-    setAnswer(updated[interviewQuestions[prevIdx].id] || "");
-  }
-
-  // Open confirmation modal with updated answers
-  function promptSubmitInterview(overrideAnswers = null) {
-    const currentQ = interviewQuestions[currentIndex];
-    const finalState = overrideAnswers || {
-      ...userAnswers,
-      ...(currentQ ? { [currentQ.id]: answer } : {})
-    };
-    setUserAnswers(finalState);
-    setShowConfirmModal(true);
-  }
-
-  // Execute submission asynchronously with duplicate prevention
-  function executeSubmitInterview() {
-    if (submissionSaved.current || isSubmitting) return;
-    setIsSubmitting(true);
-
-    const currentQ = interviewQuestions[currentIndex];
-    const finalAnswers = {
-      ...userAnswers,
-      ...(currentQ ? { [currentQ.id]: answer } : {})
-    };
-    setUserAnswers(finalAnswers);
-
-    setTimeout(() => {
-      submissionSaved.current = true;
-
-      const results = interviewQuestions.map((item) => {
-        const text = (finalAnswers[item.id] || "").trim();
-        const wordCount = text ? text.split(/\s+/).length : 0;
-        return {
-          id: item.id,
-          category: item.category,
-          question: item.question,
-          suggestedAnswer: item.answer,
-          userAnswer: text,
-          wordCount
-        };
-      });
-
-      const answeredCount = results.filter((item) => item.userAnswer).length;
-      const unansweredCount = results.length - answeredCount;
-      const completionPercentage = results.length
-        ? Math.round((answeredCount / results.length) * 100)
-        : 0;
-
-      // Calculate topic-wise breakdown accurately from actual interview questions
-      const topicStats = {};
-      results.forEach((item) => {
-        const cat = item.category || "General";
-        if (!topicStats[cat]) {
-          topicStats[cat] = { total: 0, answered: 0 };
-        }
-        topicStats[cat].total += 1;
-        if (item.userAnswer) {
-          topicStats[cat].answered += 1;
-        }
-      });
-
-      const durationSeconds = Math.max(0, 600 - secondsLeft);
-      const totalWords = results.reduce((acc, r) => acc + r.wordCount, 0);
-
-      // Save to global submission history
-      saveSubmission({
-        source: "Mock Interview",
-        title: "Mock Interview Simulation",
+    const evaluation = evaluateInterviewSubmission(
+      interviewQuestions,
+      userAnswers,
+      {},
+      elapsedSecondsRef.current,
+      {
         category: interviewCategory,
-        questionCount: results.length,
-        answeredCount,
-        unansweredCount,
-        completionPercentage,
-        durationSeconds,
-        questions: results,
-      });
+        difficulty: interviewDifficulty
+      }
+    );
 
-      setPerformance({
-        answeredCount,
-        unansweredCount,
-        completionPercentage,
-        topicStats,
-        durationSeconds,
-        totalWords
-      });
+    const completedAt = new Date().toISOString();
+    saveSubmission(
+      {
+        recordType: "interview",
+        source: "Mock Interview",
+        title: `Mock Interview (${evaluation.category})`,
+        category: evaluation.category,
+        difficulty: evaluation.difficulty,
+        assessmentType: evaluation.assessmentType,
+        questionCount: evaluation.totalQuestions,
+        answeredCount: evaluation.attemptedCount,
+        unansweredCount: evaluation.skippedCount,
+        completionPercentage: evaluation.completionPercentage,
+        objectiveScore: evaluation.objectiveScore,
+        objectiveCorrect: evaluation.objectiveCorrect,
+        objectiveTotal: evaluation.objectiveTotal,
+        durationSeconds: evaluation.durationSeconds,
+        weakTopics: evaluation.weakTopics,
+        suggestions: evaluation.suggestions,
+        completedAt,
+        questions: evaluation.results
+      },
+      currentUser
+    );
 
-      setInterviewQuestions(results.map((item) => ({ ...item, answer: item.suggestedAnswer })));
-      setFinished(true);
-      setShowConfirmModal(false);
-      setIsSubmitting(false);
-    }, 300);
-  }
+    setReport(evaluation);
+    setFinished(true);
+    setShowConfirmModal(false);
+  }, [interviewQuestions, userAnswers, interviewCategory, interviewDifficulty, currentUser]);
 
-  const filteredQuestions = questions.filter((item) => {
-    const matchesCategory =
-      category === "All" || item.category === category;
-
-    const searchText = search.toLowerCase();
-
-    const matchesSearch =
-      item.question.toLowerCase().includes(searchText) ||
-      item.answer.toLowerCase().includes(searchText);
-
-    const matchesBookmark = !showBookmarkedOnly || bookmarked.includes(item.id);
-    return matchesCategory && matchesSearch && matchesBookmark;
-  });
-
-  const totalPages = Math.max(
-    1,
-    Math.ceil(filteredQuestions.length / QUESTIONS_PER_PAGE)
-  );
-
-  const startIndex = (page - 1) * QUESTIONS_PER_PAGE;
-
-  const pageQuestions = filteredQuestions.slice(
-    startIndex,
-    startIndex + QUESTIONS_PER_PAGE
-  );
+  const handleElapsedChange = useCallback((elapsed) => {
+    elapsedSecondsRef.current = elapsed;
+  }, []);
 
   const currentQuestion = interviewQuestions[currentIndex];
-  const minutes = Math.floor(secondsLeft / 60);
-  const seconds = secondsLeft % 60;
 
-  const progress = questions.length
-    ? Math.round((learned.length / questions.length) * 100)
-    : 0;
+  const handleAnswerChange = useCallback(
+    (val) => {
+      if (!currentQuestion) return;
+      setUserAnswers((prev) => ({
+        ...prev,
+        [currentQuestion.id]: val
+      }));
+    },
+    [currentQuestion]
+  );
 
-  function changeCategory(value) {
-    setCategory(value);
-    setPage(1);
-  }
+  const handleJumpTo = useCallback((idx) => {
+    setCurrentIndex(idx);
+  }, []);
 
-  function changeSearch(value) {
-    setSearch(value);
-    setPage(1);
-  }
+  const handlePrev = useCallback(() => {
+    setCurrentIndex((idx) => Math.max(0, idx - 1));
+  }, []);
+
+  const handleNext = useCallback(() => {
+    setCurrentIndex((idx) => Math.min(interviewQuestions.length - 1, idx + 1));
+  }, [interviewQuestions.length]);
+
+  const handlePromptFinish = useCallback(() => {
+    setShowConfirmModal(true);
+  }, []);
+
+  const filteredQuestions = useMemo(() => {
+    const searchText = search.toLowerCase();
+    return questions.filter((item) => {
+      const matchesCategory = category === "All" || item.category === category;
+      const matchesSearch =
+        !searchText ||
+        item.question.toLowerCase().includes(searchText) ||
+        (item.answer || "").toLowerCase().includes(searchText);
+      const matchesBookmark = !showBookmarkedOnly || bookmarked.includes(item.id);
+      return matchesCategory && matchesSearch && matchesBookmark;
+    });
+  }, [questions, category, search, showBookmarkedOnly, bookmarked]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredQuestions.length / QUESTIONS_PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const startIndex = (safePage - 1) * QUESTIONS_PER_PAGE;
+  const pageQuestions = filteredQuestions.slice(startIndex, startIndex + QUESTIONS_PER_PAGE);
+  const progress = questions.length ? Math.round((learned.length / questions.length) * 100) : 0;
 
   if (loading) {
     return (
       <main className="mi-page">
-        <p>Loading interview questions...</p>
+        <p role="status">Loading interview questions...</p>
       </main>
     );
   }
@@ -321,10 +228,9 @@ export default function MockInterview() {
   if (error) {
     return (
       <main className="mi-page">
-        <div className="mi-error-card">
+        <div className="mi-error-card" role="alert">
           <h2>Questions could not be loaded</h2>
           <p>{error}</p>
-          <p>Please check <code>src/data/mockInterviewDB.json</code> and try again.</p>
         </div>
       </main>
     );
@@ -335,47 +241,34 @@ export default function MockInterview() {
       {mode === "library" ? (
         <>
           <header className="mi-header">
-            <p className="mi-eyebrow">NEXTOFFER / PRACTICE</p>
-            <h1>Interview Preparation</h1>
+            <p className="mi-eyebrow">NEXTOFFER / MOCK INTERVIEW</p>
+            <h1>Interview Preparation &amp; Simulation</h1>
             <p className="mi-subtitle">
-              Build confidence, one question at a time.
+              Configure timed mixed mock interviews combining objective MCQs and descriptive questions, then review your answers.
             </p>
           </header>
 
-          <section className="mi-hero">
-            <div className="mi-hero-icon">✦</div>
-
-            <div className="mi-hero-copy">
-              <p className="mi-eyebrow">READY TO PRACTISE?</p>
-              <h2>Prepare for your next interview</h2>
-              <p>
-                Answer five random questions in ten minutes.
-                Review your answers when you finish.
-              </p>
-            </div>
-
-            <div className="mi-interview-start-controls">
-              <label>
-                Interview category
-                <select value={interviewCategory} onChange={(event) => setInterviewCategory(event.target.value)}>
-                  {["Mixed", "HR", "Java", "React", "AI/ML", "OOP"].map((item) => <option key={item} value={item}>{item}</option>)}
-                </select>
-              </label>
-              <button className="mi-primary" onClick={startInterview}>Start Interview →</button>
-            </div>
-          </section>
+          <InterviewSetup
+            category={interviewCategory}
+            difficulty={interviewDifficulty}
+            questionCount={questionCount}
+            durationMinutes={durationMinutes}
+            onChangeCategory={setInterviewCategory}
+            onChangeDifficulty={setInterviewDifficulty}
+            onChangeCount={setQuestionCount}
+            onChangeDuration={setDurationMinutes}
+            onStart={startInterview}
+          />
 
           <section className="mi-stats">
             <div className="mi-stat-card">
               <strong>{questions.length}</strong>
               <span>Total questions</span>
             </div>
-
             <div className="mi-stat-card">
               <strong>{learned.length}</strong>
               <span>Questions learned</span>
             </div>
-
             <div className="mi-stat-card">
               <strong>{progress}%</strong>
               <span>Learning progress</span>
@@ -384,51 +277,55 @@ export default function MockInterview() {
 
           <section className="mi-library-heading">
             <div>
-              <h2>Explore Questions</h2>
+              <h2>Explore Question Bank</h2>
               <p>Search by topic or choose a category.</p>
             </div>
-
-            <span className="mi-count">
-              {filteredQuestions.length} questions
-            </span>
+            <span className="mi-count">{filteredQuestions.length} questions</span>
           </section>
 
           <div className="mi-search">
             <span>⌕</span>
             <input
               value={search}
-              onChange={(event) =>
-                changeSearch(event.target.value)
-              }
+              onChange={(event) => {
+                setSearch(event.target.value);
+                setPage(1);
+              }}
               placeholder="Search interview questions..."
+              aria-label="Search interview questions"
             />
             {search && (
-              <button onClick={() => changeSearch("")}>
+              <button type="button" onClick={() => { setSearch(""); setPage(1); }}>
                 Clear
               </button>
             )}
           </div>
 
-          <nav className="mi-category-tabs">
-            {["All", "HR", "Java", "React", "AI/ML", "OOP"].map(
-              (item) => (
-                <button
-                  key={item}
-                  className={
-                    category === item
-                      ? "mi-tab mi-tab-active"
-                      : "mi-tab"
-                  }
-                  onClick={() => changeCategory(item)}
-                >
-                  {item}
-                </button>
-              )
-            )}
+          <nav className="mi-category-tabs" aria-label="Filter interview questions by category">
+            {["All", ...INTERVIEW_CATEGORIES.filter((c) => c !== "Mixed")].map((item) => (
+              <button
+                key={item}
+                type="button"
+                className={category === item ? "mi-tab mi-tab-active" : "mi-tab"}
+                onClick={() => {
+                  setCategory(item);
+                  setPage(1);
+                }}
+              >
+                {item}
+              </button>
+            ))}
           </nav>
 
           <label className="mi-bookmark-filter">
-            <input type="checkbox" checked={showBookmarkedOnly} onChange={(event) => { setShowBookmarkedOnly(event.target.checked); setPage(1); }} />
+            <input
+              type="checkbox"
+              checked={showBookmarkedOnly}
+              onChange={(event) => {
+                setShowBookmarkedOnly(event.target.checked);
+                setPage(1);
+              }}
+            />
             Show bookmarked questions only ({bookmarked.length})
           </label>
 
@@ -437,48 +334,41 @@ export default function MockInterview() {
               <article className="mi-question-card" key={item.id}>
                 <div className="mi-card-top">
                   <span className="mi-category">
-                    {item.category}
+                    {item.category} · {item.difficulty || "Medium"} · {item.type === "objective" ? "MCQ" : "Descriptive"}
                   </span>
-                  <span className="mi-question-number">
-                    Q{startIndex + index + 1}
-                  </span>
+                  <span className="mi-question-number">Q{startIndex + index + 1}</span>
                 </div>
 
                 <h3>{item.question}</h3>
 
                 {showAnswers[item.id] && (
                   <div className="mi-answer-box">
-                    <p className="mi-answer-label">
-                      SUGGESTED ANSWER
-                    </p>
-                    <p className="mi-answer">{item.answer}</p>
+                    <p>{item.answer}</p>
                   </div>
                 )}
 
-                <div className="mi-card-actions">
+                <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 10 }}>
                   <button
-                    className="mi-secondary"
+                    type="button"
+                    className="mi-text-button"
                     onClick={() =>
-                      setShowAnswers({
-                        ...showAnswers,
-                        [item.id]: !showAnswers[item.id],
-                      })
+                      setShowAnswers((prev) => ({ ...prev, [item.id]: !prev[item.id] }))
                     }
                   >
-                    {showAnswers[item.id]
-                      ? "Hide answer"
-                      : "Show answer"}
+                    {showAnswers[item.id] ? "Hide Answer" : "Show Answer"}
                   </button>
-
                   <button
+                    type="button"
                     className="mi-text-button"
                     onClick={() => toggleLearned(item.id)}
                   >
-                    {learned.includes(item.id)
-                      ? "✓ Learned"
-                      : "+ Mark learned"}
+                    {learned.includes(item.id) ? "✓ Learned" : "+ Mark learned"}
                   </button>
-                  <button className="mi-text-button" onClick={() => toggleBookmark(item.id)}>
+                  <button
+                    type="button"
+                    className="mi-text-button"
+                    onClick={() => toggleBookmark(item.id)}
+                  >
                     {bookmarked.includes(item.id) ? "★ Bookmarked" : "☆ Bookmark"}
                   </button>
                 </div>
@@ -486,259 +376,54 @@ export default function MockInterview() {
             ))}
           </section>
 
-          {filteredQuestions.length === 0 && (
-            <p className="mi-empty">
-              No questions found. Try another search.
-            </p>
-          )}
-
-          {filteredQuestions.length > 0 && (
-            <footer className="mi-pagination">
-              <span>
-                Showing {startIndex + 1}–
-                {Math.min(
-                  startIndex + QUESTIONS_PER_PAGE,
-                  filteredQuestions.length
-                )}{" "}
-                of {filteredQuestions.length}
+          {totalPages > 1 && (
+            <div className="pagination-controls" style={{ marginTop: 20 }}>
+              <button
+                type="button"
+                className="pagination-btn"
+                disabled={safePage <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+              >
+                ← Previous
+              </button>
+              <span style={{ color: "var(--text-muted)", fontSize: 13 }}>
+                Page {safePage} of {totalPages}
               </span>
-
-              <div>
-                <button
-                  className="mi-secondary"
-                  disabled={page === 1}
-                  onClick={() => setPage(page - 1)}
-                >
-                  ← Previous
-                </button>
-
-                <span className="mi-page-number">
-                  Page {page} of {totalPages}
-                </span>
-
-                <button
-                  className="mi-secondary"
-                  disabled={page === totalPages}
-                  onClick={() => setPage(page + 1)}
-                >
-                  Next →
-                </button>
-              </div>
-            </footer>
+              <button
+                type="button"
+                className="pagination-btn"
+                disabled={safePage >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+              >
+                Next →
+              </button>
+            </div>
           )}
         </>
       ) : (
-        <section className="mi-interview-wrap">
-          {finished ? (
-            /* =========================================================
-               POST-SUBMISSION POLISHED RESULTS EXPERIENCE
-               ========================================================= */
-            <>
-              {/* Results Hero Header */}
-              <div className="mi-results-hero">
-                <div>
-                  <p className="mi-eyebrow">INTERVIEW SIMULATION COMPLETE</p>
-                  <h1 style={{ fontSize: 26, fontWeight: 800, margin: "6px 0 10px" }}>
-                    Performance Analysis & Review
-                  </h1>
-                  <p style={{ color: "#c4b5fd", fontSize: 14, maxWidth: 580, lineHeight: 1.5 }}>
-                    {performance?.completionPercentage === 100
-                      ? "🏆 Outstanding Completion! You attempted all questions. Review your responses below to calibrate against standard interview answers."
-                      : performance?.completionPercentage >= 60
-                      ? "⚡ Solid Performance! You completed the majority of questions within the 10-minute limit. Review unattempted questions to strengthen your weak spots."
-                      : "💡 Needs Practice. Several questions were left unanswered. Review the suggested answers below and bookmark tricky concepts for revision."}
-                  </p>
-                </div>
-
-                {/* Score Circle Gauge */}
-                <div className="mi-score-circle">
-                  <strong>{performance?.completionPercentage || 0}%</strong>
-                  <span>COMPLETION</span>
-                </div>
-              </div>
-
-              {/* 4-Card Performance Metric Strip */}
-              {performance && (
-                <section className="mi-performance-grid">
-                  <div>
-                    <strong>{performance.answeredCount} / {interviewQuestions.length}</strong>
-                    <span>Questions Attempted</span>
-                  </div>
-                  <div>
-                    <strong style={{ color: performance.unansweredCount > 0 ? "#fbbf24" : "#34d399" }}>
-                      {performance.unansweredCount}
-                    </strong>
-                    <span>Unanswered</span>
-                  </div>
-                  <div>
-                    <strong>
-                      {Math.floor(performance.durationSeconds / 60)}m {performance.durationSeconds % 60}s
-                    </strong>
-                    <span>Time Taken (of 10m)</span>
-                  </div>
-                  <div>
-                    <strong style={{ color: "#38bdf8" }}>
-                      {performance.totalWords || 0}
-                    </strong>
-                    <span>Total Words Written</span>
-                  </div>
-                </section>
-              )}
-
-              {/* Topic-Wise Breakdown Section */}
-              {performance?.topicStats && Object.keys(performance.topicStats).length > 0 && (
-                <div style={{ margin: "24px 0" }}>
-                  <h3 style={{ fontSize: 16, fontWeight: 700, marginBottom: 12, color: "#f4f4fb" }}>
-                    📊 Topic-wise Performance Breakdown
-                  </h3>
-                  <div className="mi-topic-grid">
-                    {Object.entries(performance.topicStats).map(([cat, stats]) => {
-                      const pct = Math.round((stats.answered / stats.total) * 100);
-                      return (
-                        <div key={cat} className="mi-topic-card">
-                          <div className="mi-topic-header">
-                            <span>{cat}</span>
-                            <span style={{ color: pct === 100 ? "#34d399" : pct > 0 ? "#fbbf24" : "#94a3b8" }}>
-                              {stats.answered}/{stats.total} ({pct}%)
-                            </span>
-                          </div>
-                          <div className="mi-topic-bar-bg">
-                            <div className="mi-topic-bar-fill" style={{ width: `${pct}%` }} />
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Action Toolbar */}
-              <div className="mi-results-actions" style={{ marginBottom: 30 }}>
-                <Link to="/dashboard" className="mi-secondary" style={{ textDecoration: "none" }}>
-                  📊 Back to Dashboard
-                </Link>
-                <button className="mi-secondary" onClick={() => setMode("library")}>
-                  📚 Question Library
-                </button>
-                <button className="mi-primary" onClick={startInterview}>
-                  🔄 Try Another Interview
-                </button>
-              </div>
-
-              {/* Detailed Review Cards */}
-              <h3 style={{ fontSize: 18, fontWeight: 800, marginBottom: 16, color: "#ffffff" }}>
-                📝 Detailed Question-by-Question Review
-              </h3>
-
-              {interviewQuestions.map((item, index) => {
-                const isAnswered = Boolean(item.userAnswer && item.userAnswer.trim());
-                return (
-                  <article className="mi-result-card" key={item.id} style={{ marginBottom: 20 }}>
-                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}>
-                      <span className="mi-category">{item.category}</span>
-                      <span className={`mi-status-pill ${isAnswered ? "answered" : "unanswered"}`}>
-                        {isAnswered ? `✓ Answered (${item.wordCount} words)` : "⚠️ Unanswered"}
-                      </span>
-                    </div>
-
-                    <h2>
-                      {index + 1}. {item.question}
-                    </h2>
-
-                    {/* Candidate's submitted answer */}
-                    <div className={`mi-answer-comparison-box ${!isAnswered ? "unanswered" : ""}`}>
-                      <h4 style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, color: isAnswered ? "#34d399" : "#fbbf24", marginBottom: 6 }}>
-                        Your Submitted Answer:
-                      </h4>
-                      <p className="mi-user-answer" style={{ margin: 0, fontStyle: isAnswered ? "normal" : "italic" }}>
-                        {item.userAnswer?.trim() || "No answer was submitted for this question during the interview."}
-                      </p>
-                    </div>
-
-                    {/* Benchmark Suggested Answer */}
-                    <div className="mi-answer-comparison-box" style={{ background: "rgba(124, 58, 237, 0.08)", borderColor: "rgba(139, 92, 246, 0.3)" }}>
-                      <h4 style={{ fontSize: 12, textTransform: "uppercase", letterSpacing: 0.5, color: "#c4b5fd", marginBottom: 6 }}>
-                        Benchmark Suggested Answer:
-                      </h4>
-                      <p className="mi-answer" style={{ margin: 0 }}>{item.answer}</p>
-                    </div>
-
-                    <div style={{ display: "flex", gap: 10, marginTop: 12 }}>
-                      <button
-                        type="button"
-                        className="mi-text-button"
-                        onClick={() => toggleLearned(item.id)}
-                      >
-                        {learned.includes(item.id) ? "✓ Learned" : "+ Mark learned"}
-                      </button>
-                      <button
-                        type="button"
-                        className="mi-text-button"
-                        onClick={() => toggleBookmark(item.id)}
-                      >
-                        {bookmarked.includes(item.id) ? "★ Bookmarked" : "☆ Bookmark"}
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </>
+        <section>
+          {finished && report ? (
+            <Suspense fallback={<p role="status">Loading interview report...</p>}>
+              <InterviewReport
+                report={report}
+                learned={learned}
+                bookmarked={bookmarked}
+                onToggleLearned={toggleLearned}
+                onToggleBookmark={toggleBookmark}
+                onRetry={startInterview}
+                onBackHome={() => setMode("library")}
+              />
+            </Suspense>
           ) : currentQuestion ? (
-            /* =========================================================
-               LIVE INTERVIEW IN-PROGRESS EXPERIENCE
-               ========================================================= */
             <>
-              {/* Question Navigator & Summary Strip */}
-              <div className="mi-question-navigator">
-                <div className="mi-nav-pills-group">
-                  <span style={{ fontSize: 12, fontWeight: 700, color: "#a5a3c0", marginRight: 4 }}>
-                    QUESTIONS:
-                  </span>
-                  {interviewQuestions.map((q, idx) => {
-                    const ans = (idx === currentIndex ? answer : userAnswers[q.id]) || "";
-                    const hasAnswer = Boolean(ans.trim());
-                    const isActive = idx === currentIndex;
-                    return (
-                      <button
-                        key={q.id}
-                        type="button"
-                        className={`mi-nav-pill-btn ${isActive ? "active" : ""} ${hasAnswer ? "answered" : "unanswered"}`}
-                        onClick={() => goToQuestion(idx)}
-                        title={`Jump to Question ${idx + 1}`}
-                      >
-                        <span className="mi-pill-status">{hasAnswer ? "✓" : "•"}</span>
-                        <span>Q{idx + 1}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+              <InterviewProgress
+                questions={interviewQuestions}
+                currentIndex={currentIndex}
+                answers={userAnswers}
+                onJumpTo={handleJumpTo}
+                onPromptFinish={handlePromptFinish}
+              />
 
-                {/* Summary Strip & Quick Submit Button */}
-                <div className="mi-submit-summary-strip">
-                  {(() => {
-                    const currentAnswers = { ...userAnswers, [currentQuestion.id]: answer };
-                    const attempted = Object.values(currentAnswers).filter((a) => a && a.trim()).length;
-                    const unanswered = interviewQuestions.length - attempted;
-                    return (
-                      <>
-                        <span>
-                          <strong>{attempted}</strong> of {interviewQuestions.length} attempted
-                          {unanswered > 0 && <span style={{ color: "#fbbf24", marginLeft: 6 }}>({unanswered} unanswered)</span>}
-                        </span>
-                        <button
-                          type="button"
-                          className="mi-submit-btn-primary"
-                          onClick={() => promptSubmitInterview()}
-                        >
-                          Submit Interview ✓
-                        </button>
-                      </>
-                    );
-                  })()}
-                </div>
-              </div>
-
-              {/* Main Question Panel */}
               <div className="mi-interview-panel">
                 <div className="mi-interview-top">
                   <div>
@@ -758,77 +443,31 @@ export default function MockInterview() {
                     </span>
                   </div>
 
-                  <strong className="mi-timer" style={{ color: secondsLeft < 60 ? "#f87171" : "inherit" }}>
-                    {String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}
-                  </strong>
-                </div>
-
-                <div className="mi-progress-track">
-                  <div
-                    className="mi-progress-fill"
-                    style={{
-                      width: `${((currentIndex + 1) / interviewQuestions.length) * 100}%`,
-                    }}
+                  <InterviewTimer
+                    initialSeconds={durationMinutes * 60}
+                    isRunning={mode === "interview" && !finished}
+                    onElapsedChange={handleElapsedChange}
+                    onTimeExpired={executeSubmitInterview}
                   />
                 </div>
 
-                <p className="mi-eyebrow" style={{ marginTop: 14 }}>YOUR QUESTION</p>
-                <h2 style={{ fontSize: 20, lineHeight: 1.4, margin: "6px 0 10px" }}>{currentQuestion.question}</h2>
-                <p className="mi-subtitle">
-                  Explain your thought process, approach, key principles, and any edge cases.
-                </p>
-
-                <textarea
-                  value={answer}
-                  onChange={(event) => setAnswer(event.target.value)}
-                  placeholder="Type your explanation or structured answer here..."
-                  rows="9"
+                <InterviewQuestion
+                  question={currentQuestion}
+                  currentIndex={currentIndex}
+                  totalQuestions={interviewQuestions.length}
+                  answerValue={userAnswers[currentQuestion.id]}
+                  onChangeAnswer={handleAnswerChange}
+                  onPrev={handlePrev}
+                  onNext={handleNext}
+                  onSkip={handleNext}
+                  onFinish={handlePromptFinish}
                 />
-
-                <div className="mi-interview-bottom">
-                  <span style={{ fontSize: 12, color: "#a5a3c0" }}>
-                    {answer.trim() ? answer.trim().split(/\s+/).length : 0} words written · {answer.length} characters
-                  </span>
-
-                  <div style={{ display: "flex", gap: 10 }}>
-                    {currentIndex > 0 && (
-                      <button
-                        type="button"
-                        className="mi-secondary"
-                        onClick={prevQuestion}
-                      >
-                        ← Previous
-                      </button>
-                    )}
-
-                    {currentIndex < interviewQuestions.length - 1 ? (
-                      <button
-                        type="button"
-                        className="mi-primary"
-                        onClick={nextQuestion}
-                      >
-                        Save & Next Question →
-                      </button>
-                    ) : (
-                      <button
-                        type="button"
-                        className="mi-submit-btn-primary"
-                        onClick={() => promptSubmitInterview()}
-                      >
-                        Review & Submit Interview ✓
-                      </button>
-                    )}
-                  </div>
-                </div>
               </div>
             </>
           ) : (
             <p>No questions are available. Return to the library.</p>
           )}
 
-          {/* =========================================================
-             PRE-SUBMISSION CONFIRMATION MODAL
-             ========================================================= */}
           {showConfirmModal && (
             <div
               className="mi-modal-backdrop"
@@ -837,69 +476,39 @@ export default function MockInterview() {
               aria-label="Confirm Mock Interview Submission"
             >
               <div className="mi-modal-card">
-                <span className="badge-tag-purple">📋 ASSESSMENT SUBMISSION</span>
-                <h3>Submit Mock Interview?</h3>
+                <span className="badge-tag-purple">📋 INTERVIEW SUBMISSION</span>
+                <h3>Finish &amp; Submit Mock Interview?</h3>
                 <p style={{ color: "#a5a3c0", fontSize: 13.5, lineHeight: 1.5, margin: "4px 0 16px" }}>
-                  Review your completion status before finalizing your interview submission.
+                  {(() => {
+                    const attempted = interviewQuestions.filter((q) => {
+                      const val = userAnswers[q.id];
+                      return q.type === "objective"
+                        ? typeof val === "number" && val >= 0
+                        : Boolean(val && String(val).trim());
+                    }).length;
+                    const unanswered = interviewQuestions.length - attempted;
+                    return unanswered > 0
+                      ? `You attempted ${attempted} of ${interviewQuestions.length} questions (${unanswered} skipped). Submit anyway?`
+                      : `You attempted all ${interviewQuestions.length} questions. Ready to view your report?`;
+                  })()}
                 </p>
 
-                {(() => {
-                  const currentAnswers = { ...userAnswers, ...(currentQuestion ? { [currentQuestion.id]: answer } : {}) };
-                  const attempted = Object.values(currentAnswers).filter((a) => a && a.trim()).length;
-                  const unanswered = interviewQuestions.length - attempted;
-                  return (
-                    <>
-                      <div className="mi-modal-stats-list">
-                        <div className="mi-modal-stat-item">
-                          <span>Interview Category:</span>
-                          <strong>{interviewCategory}</strong>
-                        </div>
-                        <div className="mi-modal-stat-item">
-                          <span>Total Questions:</span>
-                          <strong>{interviewQuestions.length}</strong>
-                        </div>
-                        <div className="mi-modal-stat-item">
-                          <span>Questions Attempted:</span>
-                          <strong style={{ color: "#34d399" }}>{attempted} / {interviewQuestions.length}</strong>
-                        </div>
-                        <div className="mi-modal-stat-item">
-                          <span>Questions Unanswered:</span>
-                          <strong style={{ color: unanswered > 0 ? "#fbbf24" : "#34d399" }}>{unanswered}</strong>
-                        </div>
-                        <div className="mi-modal-stat-item">
-                          <span>Time Remaining:</span>
-                          <strong>{String(minutes).padStart(2, "0")}:{String(seconds).padStart(2, "0")}</strong>
-                        </div>
-                      </div>
-
-                      {unanswered > 0 && (
-                        <div className="mi-modal-warning">
-                          ⚠️ You have <strong>{unanswered} unanswered question(s)</strong>.
-                          You can go back to complete your answers, or confirm to submit now.
-                        </div>
-                      )}
-
-                      <div className="mi-modal-actions">
-                        <button
-                          type="button"
-                          className="mi-secondary"
-                          disabled={isSubmitting}
-                          onClick={() => setShowConfirmModal(false)}
-                        >
-                          ← Keep Editing
-                        </button>
-                        <button
-                          type="button"
-                          className="mi-submit-btn-primary"
-                          disabled={isSubmitting}
-                          onClick={executeSubmitInterview}
-                        >
-                          {isSubmitting ? "Submitting..." : "Confirm & Submit Interview ✓"}
-                        </button>
-                      </div>
-                    </>
-                  );
-                })()}
+                <div className="mi-modal-actions">
+                  <button
+                    type="button"
+                    className="mi-secondary"
+                    onClick={() => setShowConfirmModal(false)}
+                  >
+                    ← Keep Editing
+                  </button>
+                  <button
+                    type="button"
+                    className="mi-submit-btn-primary"
+                    onClick={executeSubmitInterview}
+                  >
+                    Confirm &amp; Finish ✓
+                  </button>
+                </div>
               </div>
             </div>
           )}

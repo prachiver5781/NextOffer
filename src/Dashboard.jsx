@@ -1,269 +1,275 @@
-// Dashboard Page Component - NextOffer
-// Designed for B.Tech CSE Project Evaluation II
-// Demonstrates:
-// 1. Asynchronous API fetch reference (DailyAdviceWidget)
-// 2. State visualization (Streak counter, daily challenge, submissions)
-// 3. Profile completion status nudge
-
-import React, { useMemo, useState, useEffect } from "react";
+import React, { Suspense, useMemo, useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { dailyChallenge, continueLearningList } from "./data";
-import { calculateStreak, getTodayDateString } from "./hooks";
+import { useDispatch, useSelector } from "react-redux";
+import { dailyChallenge } from "./data";
+import { topics } from "./data/topics";
+import { useTimeTracker } from "./hooks";
 import DailyAdviceWidget from "./components/DailyAdviceWidget";
 import ProfessionalLinksBar from "./components/ProfessionalLinksBar";
+import StatsCard from "./components/dashboard/StatsCard";
+import DailyGoalCard from "./components/dashboard/DailyGoalCard";
+import ActivityHeatmap from "./components/dashboard/ActivityHeatmap";
+import StreakCard from "./components/dashboard/StreakCard";
+import PreparationProgressCard from "./components/dashboard/PreparationProgressCard";
+import { isPracticeSubmissionSuccessful } from "./utils/dashboardUtils";
+import { getActiveRoadmap } from "./utils/roadmapUtils";
+import { hydrateGoalsForUser } from "./store/slices/goalsSlice";
+import { syncProgressFromUser, setTodayFocusSeconds } from "./store/slices/progressSlice";
+import {
+  selectGoalsState,
+  selectDailyGoalProgress,
+  selectDailyFocusGoalProgress,
+  selectWeeklyGoalProgress,
+  selectDashboardAnalytics
+} from "./store/selectors/progressSelectors";
+
+const ActivityChart = React.lazy(() => import("./components/dashboard/ActivityChart"));
 
 export default function Dashboard({ currentUser }) {
   const navigate = useNavigate();
-  const todayKey = new Date().toISOString().slice(0, 10);
+  const dispatch = useDispatch();
   const userKey = currentUser?.id || currentUser?.email || "guest";
-  const goalStorageKey = `nextoffer_daily_goal_${userKey}`;
-  const reminderStorageKey = `nextoffer_goal_reminders_${userKey}`;
-  const [remindersEnabled, setRemindersEnabled] = useState(() => {
-    try { return localStorage.getItem(reminderStorageKey) !== "false"; } catch { return true; }
-  });
+  const { todaySeconds, totalFormattedShort } = useTimeTracker(userKey);
+
   useEffect(() => {
-    const syncReminderPreference = () => {
-      try { setRemindersEnabled(localStorage.getItem(reminderStorageKey) !== "false"); } catch { setRemindersEnabled(true); }
-    };
-    window.addEventListener("storage", syncReminderPreference);
-    syncReminderPreference();
-    return () => window.removeEventListener("storage", syncReminderPreference);
-  }, [reminderStorageKey]);
+    dispatch(hydrateGoalsForUser({ user: currentUser }));
+    dispatch(syncProgressFromUser({ user: currentUser, todaySeconds }));
+  }, [currentUser, dispatch]);
+
+  useEffect(() => {
+    dispatch(setTodayFocusSeconds(todaySeconds));
+  }, [todaySeconds, dispatch]);
+
+  const goalsState = useSelector(selectGoalsState);
+  const dailyPracticeGoal = useSelector(selectDailyGoalProgress);
+  const focusGoal = useSelector(selectDailyFocusGoalProgress);
+  const weeklyGoal = useSelector(selectWeeklyGoalProgress);
+  const stats = useSelector(selectDashboardAnalytics);
+
   const [recentlyViewed, setRecentlyViewed] = useState([]);
   useEffect(() => {
-    const storageKey = `nextoffer_recently_viewed_${currentUser?.id || currentUser?.email || "guest"}`;
-    try { setRecentlyViewed(JSON.parse(localStorage.getItem(storageKey) || "[]")); }
-    catch { setRecentlyViewed([]); }
-  }, [currentUser?.id, currentUser?.email]);
+    const storageKey = `nextoffer_recently_viewed_${userKey}`;
+    try {
+      setRecentlyViewed(JSON.parse(localStorage.getItem(storageKey) || "[]"));
+    } catch {
+      setRecentlyViewed([]);
+    }
+  }, [userKey]);
 
-  const [dailyGoal, setDailyGoal] = useState(() => {
-    try { return JSON.parse(localStorage.getItem(goalStorageKey)) || { target: 2, done: 0, date: todayKey }; }
-    catch { return { target: 2, done: 0, date: todayKey }; }
-  });
-  useEffect(() => {
-    setDailyGoal((previous) => previous.date === todayKey ? previous : { ...previous, done: 0, date: todayKey });
-  }, [todayKey]);
-  useEffect(() => {
-    localStorage.setItem(goalStorageKey, JSON.stringify(dailyGoal));
-  }, [dailyGoal, goalStorageKey]);
-  const goalPercent = Math.min(100, Math.round((dailyGoal.done / Math.max(1, dailyGoal.target)) * 100));
-  const weekDays = useMemo(() => {
-    const dates = currentUser?.activeDates || [];
-    return Array.from({ length: 7 }, (_, index) => {
-      const date = new Date();
-      date.setDate(date.getDate() - (6 - index));
-      const key = date.toISOString().slice(0, 10);
-      return { label: date.toLocaleDateString("en-US", { weekday: "short" }), active: dates.includes(key), key };
-    });
-  }, [currentUser?.activeDates]);
-
-  // Calculate current streak count from active practice dates
-  const streak = calculateStreak(currentUser?.activeDates || []);
-
-  // Extract user's first name for greeting
   const userName = currentUser?.profile?.name || currentUser?.name || "Student";
   const firstName = userName.split(" ")[0];
-
-  const submissions = currentUser?.submissions || [];
+  const submissions = useMemo(() => currentUser?.submissions || [], [currentUser?.submissions]);
   const profile = currentUser?.profile || {};
   const links = profile.links || {};
+  const activeRoadmap = getActiveRoadmap(currentUser);
 
-  // Compute brief completion status for dashboard nudge
-  const completionPercentage = useMemo(() => {
-    let score = 0;
-    if (profile.name || currentUser?.name) score += 15;
-    if (profile.email || currentUser?.email) score += 15;
-    if (profile.phone) score += 10;
-    if (profile.about) score += 10;
-    if ((profile.skills || []).length >= 3) score += 15;
-    if (links.github) score += 15;
-    if (links.linkedin) score += 10;
-    if ((currentUser?.projects || []).length >= 1) score += 10;
-    return Math.min(100, score);
-  }, [profile, links, currentUser]);
+  const continueLearningItems = useMemo(() => {
+    const solvedSet = new Set(
+      submissions
+        .filter(isPracticeSubmissionSuccessful)
+        .flatMap((s) => [s.questionId, s.questionTitle?.toLowerCase()])
+        .filter(Boolean)
+    );
+
+    return topics.slice(0, 3).map((t) => {
+      const qs = t.questions || [];
+      const doneCount = qs.filter(
+        (q) => solvedSet.has(q.id) || solvedSet.has(q.title?.toLowerCase())
+      ).length;
+      const pct = qs.length > 0 ? Math.round((doneCount / qs.length) * 100) : 0;
+      return {
+        id: t.id,
+        title: t.title,
+        icon: t.type === "DSA" ? "🌲" : t.type === "React" ? "⚛️" : "⚡",
+        progress: pct,
+        doneCount,
+        totalCount: qs.length
+      };
+    });
+  }, [submissions]);
+
+  const handleNavigate = useCallback((path) => navigate(path), [navigate]);
 
   return (
-    <section>
-      {/* Welcome header with user's name and quick links */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", flexWrap: "wrap", gap: "12px" }}>
-        <div>
-          <h2 style={{ fontSize: "22px", fontWeight: 700, color: "var(--text-main)" }}>
-            Welcome back, {firstName} 👋
-          </h2>
-          <p style={{ fontSize: "13px", color: "var(--text-muted)" }}>
-            Track your coding streak, placement milestones, and resume progress.
+    <section className="dashboard-page">
+      {/* Compact Welcome Header */}
+      <header className="dashboard-top-banner">
+        <div className="dashboard-top-copy">
+          <h1>Welcome back, {firstName}</h1>
+          <p>
+            Track your coding practice, interview readiness, roadmap milestones, and daily learning goals.
           </p>
         </div>
 
-        {/* Clickable links pills */}
-        <ProfessionalLinksBar links={links} />
-      </div>
-
-      {/* Hero card showing project mission and animated streak widget */}
-      <div className="dashboard-hero-card">
-        <div className="hero-left-content">
-          <div className="badge-tag-purple">
-            <span>✨</span> PLACEMENT PREPARATION
-          </div>
-          <h1>Build skills that<br />compound over time.</h1>
-          <p>
-            Practice coding every day, ship impactful projects, and turn your technical consistency into job offers.
-          </p>
+        <div className="dashboard-top-actions">
+          <ProfessionalLinksBar links={links} />
           <div className="hero-btn-group">
             <button
+              type="button"
               className="btn-primary-gradient"
               onClick={() => navigate("/topics")}
             >
-              Start coding →
+              Start Coding →
             </button>
             <button
+              type="button"
               className="btn-secondary-dark"
               onClick={() => navigate("/roadmap")}
             >
-              View roadmap
+              Roadmap
             </button>
           </div>
         </div>
+      </header>
 
-        {/* Orbit animation showing active learning streak */}
-        <div className="hero-radar-wrapper">
-          <div className="orbit-circle orbit-1">
-            <div className="orbit-particle particle-1">💻</div>
-          </div>
-          <div className="orbit-circle orbit-2">
-            <div className="orbit-particle particle-2">🚀</div>
-          </div>
-          <div className="orbit-circle orbit-3">
-            <div className="orbit-particle particle-3">💎</div>
-          </div>
-          <div className="radar-center-badge">
-            <span className="streak-num">{streak}</span>
-            <span className="streak-lbl">{streak === 1 ? "Day Streak" : "Days Streak"}</span>
-          </div>
-        </div>
+      {/* Core Statistics Grid */}
+      <div className="dashboard-stats-grid">
+        <StatsCard
+          label="Questions Attempted"
+          value={stats.totalAttempted}
+          hint="Total practice runs"
+          icon="🧪"
+        />
+        <StatsCard
+          label="Questions Solved"
+          value={stats.distinctSolved}
+          hint="Distinct solved"
+          icon="✅"
+        />
+        <StatsCard
+          label="Practice Accuracy"
+          value={stats.totalAttempted > 0 ? `${stats.practiceAccuracy}%` : "0%"}
+          hint={stats.totalAttempted > 0 ? "Execution results" : "No attempts yet"}
+          icon="🎯"
+        />
+        <StatsCard
+          label="Mock Interviews"
+          value={stats.mockInterviewsCompleted}
+          hint={
+            stats.averageInterviewScore !== null
+              ? `Avg objective: ${stats.averageInterviewScore}%`
+              : "Pending assessment"
+          }
+          icon="🎤"
+        />
+        <StatsCard
+          label="Roadmap Progress"
+          value={`${stats.roadmapCompletionPercent}%`}
+          hint={activeRoadmap ? `Target: ${activeRoadmap}` : "No active career target"}
+          icon="🗺️"
+        />
+        <StatsCard
+          label="Learning Time"
+          value={totalFormattedShort}
+          hint={`${stats.todayMinutes} min focused today`}
+          icon="⏱️"
+        />
       </div>
 
-      {/* Personalized daily goals and weekly activity: local state + persistent storage */}
-      <div className="dashboard-horizontal-grid goal-activity-grid">
-        <div className="dashboard-panel-card daily-goal-card">
-          <div className="panel-header-row">
-            <div className="panel-title-group"><h3>🎯 Daily learning goal</h3><p>Small steps, consistent progress</p></div>
-            <span className="goal-percent-label">{goalPercent}%</span>
-          </div>
-          <div className="goal-setting-row">
-            <label htmlFor="daily-goal-target">Questions per day</label>
-            <select id="daily-goal-target" value={dailyGoal.target} onChange={(event) => setDailyGoal((g) => ({ ...g, target: Number(event.target.value) }))}>
-              {[1, 2, 3, 5, 10].map((n) => <option key={n} value={n}>{n} {n === 1 ? "question" : "questions"}</option>)}
-            </select>
-          </div>
-          <div className="goal-progress-track"><div className="goal-progress-fill" style={{ width: `${goalPercent}%` }} /></div>
-          <div className="goal-progress-caption"><span>{Math.min(dailyGoal.done, dailyGoal.target)} of {dailyGoal.target} completed</span><span>{Math.max(0, dailyGoal.target - dailyGoal.done)} left</span></div>
-          <button className="btn-primary-gradient goal-complete-btn" onClick={() => {
-            setDailyGoal((g) => ({ ...g, done: Math.min(g.target, g.done + 1) }));
-            if (currentUser) {
-              const today = getTodayDateString();
-              const activeDates = Array.from(new Set([...(currentUser.activeDates || []), today]));
-              updateUser?.({ ...currentUser, activeDates });
-            }
-          }} disabled={dailyGoal.done >= dailyGoal.target}>
-            {dailyGoal.done >= dailyGoal.target ? "✓ Daily goal completed" : "+ Mark a question complete"}
-          </button>
-          {remindersEnabled && dailyGoal.done < dailyGoal.target && <p className="goal-reminder">💡 Reminder: finish your goal today to keep your learning routine on track.</p>}
-        </div>
-        <div className="dashboard-panel-card activity-card">
-          <div className="panel-header-row"><div className="panel-title-group"><h3>📈 Weekly activity</h3><p>Your last 7 days of learning</p></div><span className="activity-streak">🔥 {streak} day streak</span></div>
-          <div className="weekly-activity-chart" role="img" aria-label="Weekly activity chart">
-            {weekDays.map((day) => <div className="activity-day" key={day.key}><div className={`activity-bar ${day.active ? "is-active" : ""}`} style={{ height: day.active ? "76px" : "22px" }} title={day.active ? "Learning activity recorded" : "No activity recorded"} /><span>{day.label}</span></div>)}
-          </div>
-          <div className="activity-legend"><span className="legend-dot" /> Active day <span className="legend-dot legend-dot-muted" /> Rest day</div>
-        </div>
-      </div>
+      {/* Goals (Read-Only + Manage Link) & Lazy Analytics Chart */}
+      <div className="dashboard-two-col goal-activity-grid">
+        <DailyGoalCard
+          dailyPracticeGoal={dailyPracticeGoal}
+          focusGoal={focusGoal}
+          weeklyGoal={weeklyGoal}
+          remindersEnabled={goalsState.remindersEnabled}
+        />
 
-
-      {/* Profile completion mini-nudge banner if < 100% */}
-      {completionPercentage < 100 && (
-        <div
-          style={{
-            background: "var(--bg-surface)",
-            border: "1px solid var(--border-main)",
-            borderRadius: "var(--radius-md)",
-            padding: "12px 18px",
-            marginBottom: "20px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: "12px"
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <span style={{ fontSize: "18px" }}>📈</span>
-            <div>
-              <span style={{ fontSize: "13.5px", fontWeight: 700, color: "var(--text-main)" }}>
-                Profile Completion: {completionPercentage}%
-              </span>
-              <span style={{ fontSize: "12px", color: "var(--text-muted)", marginLeft: "8px" }}>
-                Add your professional links & projects to reach 100%
-              </span>
+        <Suspense
+          fallback={
+            <div className="dashboard-panel-card" style={{ padding: 24, textAlign: "center" }}>
+              <p style={{ margin: 0, color: "var(--text-muted)" }}>Loading analytics charts...</p>
             </div>
+          }
+        >
+          <ActivityChart
+            weeklyActivity={stats.weeklyActivity}
+            monthlyActivity={stats.monthlyActivity}
+            topicAccuracy={stats.topicAccuracy}
+            interviewTrend={stats.interviewTrend}
+            streak={stats.streak}
+          />
+        </Suspense>
+      </div>
+
+      {/* Compact Heatmap, Streak & Preparation Progress */}
+      <div className="dashboard-two-col dashboard-secondary-grid">
+        <div className="dashboard-left-stack">
+          <ActivityHeatmap heatmapDays={stats.heatmapDays} />
+          <StreakCard
+            streak={stats.streak}
+            activeDaysCount={
+              stats.streakInsights?.totalActiveDays ?? (currentUser?.activeDates || []).length
+            }
+            streakInsights={stats.streakInsights}
+          />
+        </div>
+
+        <PreparationProgressCard
+          preparationProgress={stats.preparationProgress}
+          onNavigate={handleNavigate}
+        />
+      </div>
+
+      {/* Compact Profile Completion Prompt when incomplete */}
+      {stats.profilePercent < 100 && (
+        <div className="dashboard-compact-nudge">
+          <div>
+            <strong>Profile Completion: {stats.profilePercent}%</strong>
+            <span>Add missing links or project details to complete your developer profile.</span>
           </div>
-          <button
-            type="button"
-            className="btn-secondary-dark"
-            style={{ fontSize: "12px", padding: "6px 14px" }}
-            onClick={() => navigate("/profile")}
-          >
+          <Link to="/profile" className="btn-secondary-dark" style={{ textDecoration: "none", fontSize: 12 }}>
             Complete Profile →
-          </button>
+          </Link>
         </div>
       )}
 
-
-      {/* 2-column section: Daily Coding Challenge & Continue Learning */}
-      <div className="dashboard-horizontal-grid">
-        {/* Daily Challenge Box */}
+      {/* Coding Focus: Daily Challenge + Continue Learning */}
+      <div className="dashboard-two-col">
         <div className="dashboard-panel-card">
           <div className="panel-header-row">
             <div className="panel-title-group">
-              <h3>Daily challenge</h3>
-              <p>Keep your streak alive</p>
+              <h3>Daily Coding Challenge</h3>
+              <p>Solve a curated problem to extend your streak</p>
             </div>
             <Link to="/topics" className="panel-link-text">
               View all →
             </Link>
           </div>
 
-          <div className="daily-challenge-box" style={{ flex: 1 }}>
-            <span className="challenge-number-watermark">01</span>
+          <div className="daily-challenge-box">
             <div className="challenge-details">
               <div className="challenge-tags-top">
-                <span className="difficulty-badge-easy">EASY</span>
-                <span style={{ fontSize: "11px", color: "var(--text-subtle)" }}>{dailyChallenge.acceptance}</span>
+                <span className="difficulty-badge-easy">{dailyChallenge.difficulty}</span>
+                <span className="challenge-sub-tag">DSA Spotlight</span>
               </div>
               <h4>{dailyChallenge.title}</h4>
               <p>{dailyChallenge.description}</p>
               <div className="tag-pills-row">
                 {dailyChallenge.tags.slice(0, 3).map((tag) => (
-                  <span className="tag-pill" key={tag}>{tag}</span>
+                  <span className="tag-pill" key={tag}>
+                    {tag}
+                  </span>
                 ))}
               </div>
             </div>
             <button
+              type="button"
               className="challenge-action-circle"
               onClick={() => navigate("/topics/arrays")}
               title="Solve Problem"
+              aria-label={`Solve ${dailyChallenge.title}`}
             >
               ➔
             </button>
           </div>
         </div>
 
-        {/* Continue Learning Course Progress */}
         <div className="dashboard-panel-card">
           <div className="panel-header-row">
             <div className="panel-title-group">
-              <h3>Continue learning</h3>
-              <p>Pick up where you left off</p>
+              <h3>Continue Learning</h3>
+              <p>Topic progress from your coding submissions</p>
             </div>
             <Link to="/topics" className="panel-link-text">
               Library →
@@ -271,23 +277,30 @@ export default function Dashboard({ currentUser }) {
           </div>
 
           <div className="continue-learning-list">
-            {continueLearningList.map((item) => (
+            {continueLearningItems.map((item) => (
               <div
                 className="continue-learning-item"
                 key={item.id}
-                onClick={() => navigate(`/topics`)}
+                onClick={() => navigate(`/topics/${item.id}`)}
+                role="button"
+                tabIndex={0}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    navigate(`/topics/${item.id}`);
+                  }
+                }}
               >
                 <span className="cl-icon">{item.icon}</span>
                 <div className="cl-progress-info">
                   <div className="cl-title-row">
                     <strong>{item.title}</strong>
-                    <span>{item.progress}%</span>
+                    <span>
+                      {item.doneCount}/{item.totalCount} ({item.progress}%)
+                    </span>
                   </div>
                   <div className="progress-bar-track">
-                    <div
-                      className="progress-bar-fill"
-                      style={{ width: `${item.progress}%` }}
-                    />
+                    <div className="progress-bar-fill" style={{ width: `${item.progress}%` }} />
                   </div>
                 </div>
                 <span className="cl-arrow">➔</span>
@@ -297,86 +310,50 @@ export default function Dashboard({ currentUser }) {
         </div>
       </div>
 
-      {/* Recently viewed / resumed learning shortcuts */}
-      <div className="dashboard-panel-card recent-learning-card">
-        <div className="panel-header-row">
-          <div className="panel-title-group"><h3>Recently viewed &amp; continue learning</h3><p>Jump back into a question or your roadmap</p></div>
-          <Link to="/roadmap" className="panel-link-text">Open roadmap →</Link>
-        </div>
-        <div className="recent-learning-grid">
-          {recentlyViewed.map((item, index) => (
-            <button className="recent-learning-item" key={`${item.type || "topic"}-${item.id || item.title}-${index}`} onClick={() => navigate(item.to || "/topics")}>
-              <span className="recent-learning-icon">{item.type === "question" ? "🧩" : item.type === "roadmap" ? "🗺️" : "📘"}</span><span className="recent-learning-copy"><strong>{item.title}</strong><small>{item.subtitle}</small></span><span className="recent-learning-arrow">↗</span>
-            </button>
-          ))}
-          {!recentlyViewed.length && <p style={{ color: "var(--text-muted)", fontSize: 13, padding: 12 }}>Your recently viewed questions and roadmaps will appear here as you explore NextOffer.</p>}
-          {submissions.slice(-2).reverse().map((item, index) => (
-            <button className="recent-learning-item" key={item.id || item.questionTitle} onClick={() => navigate(`/topics/${item.topicId || "arrays"}`)}>
-              <span className="recent-learning-icon">🧩</span><span className="recent-learning-copy"><strong>{item.questionTitle}</strong><small>{item.topicTitle || "Practice question"} · Submitted</small></span><span className="recent-learning-arrow">↗</span>
-            </button>
-          ))}
-          <button className="recent-learning-item" onClick={() => navigate("/roadmap")}>
-            <span className="recent-learning-icon">🗺️</span><span className="recent-learning-copy"><strong>Placement roadmap</strong><small>Review your next milestones</small></span><span className="recent-learning-arrow">↗</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Recent submissions section */}
-      <div className="dashboard-panel-card">
+      {/* Compact Recent Activity & Submissions */}
+      <div className="dashboard-panel-card" style={{ marginTop: 16 }}>
         <div className="panel-header-row">
           <div className="panel-title-group">
-            <h3>Recent Submissions</h3>
-            <p>Your recorded code solutions and status</p>
+            <h3>Recent Activity</h3>
+            <p>Latest practice submissions and recently opened topics</p>
           </div>
           <Link to="/submissions" className="panel-link-text">
-            View all submissions ({submissions.length}) →
+            View Submissions ({submissions.length}) →
           </Link>
         </div>
 
-        {submissions.length === 0 ? (
-          <div style={{ padding: "20px 0", color: "var(--text-muted)", fontSize: "13.5px" }}>
-            No submissions recorded yet. Go to the Practice Library to solve your first question!
-          </div>
+        {submissions.length === 0 && recentlyViewed.length === 0 ? (
+          <p className="dashboard-empty-copy">
+            No activity recorded yet. Solve your first challenge in the Practice Library to populate recent activity.
+          </p>
         ) : (
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "14px" }}>
+          <div className="dashboard-recent-grid">
             {submissions.slice(-3).reverse().map((sub) => (
-              <div
-                key={sub.id}
-                style={{
-                  background: "var(--bg-surface-elevated)",
-                  padding: "16px",
-                  borderRadius: "10px",
-                  border: "1px solid var(--border-main)",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between"
-                }}
-              >
-                <div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
-                    <span className="tag-pill">{sub.topicTitle || "DSA"}</span>
-                    <span className="status-badge-accepted">✓ {sub.status}</span>
-                  </div>
-                  <h4 style={{ fontSize: "14.5px", fontWeight: 700, color: "var(--text-main)", marginBottom: "4px" }}>
-                    {sub.questionTitle}
-                  </h4>
-                  <p style={{ fontSize: "11.5px", color: "var(--text-muted)" }}>{sub.submittedAt}</p>
+              <div key={sub.id} className="dashboard-recent-card">
+                <div className="dashboard-recent-meta">
+                  <span className="tag-pill">{sub.topicTitle || "DSA"}</span>
+                  <span
+                    className={
+                      isPracticeSubmissionSuccessful(sub) ? "status-badge-accepted" : "tag-pill"
+                    }
+                  >
+                    {sub.status}
+                  </span>
                 </div>
-                <Link
-                  to="/submissions"
-                  className="view-code-btn"
-                  style={{ alignSelf: "flex-start", marginTop: "12px" }}
-                >
-                  View Code →
-                </Link>
+                <h4>{sub.questionTitle}</h4>
+                <div className="dashboard-recent-footer">
+                  <span>{sub.submittedAt ? new Date(sub.submittedAt).toLocaleDateString() : ""}</span>
+                  <Link to="/submissions" className="panel-link-text">
+                    Inspect →
+                  </Link>
+                </div>
               </div>
             ))}
           </div>
         )}
       </div>
-      {/* Asynchronous REST API Fetch Widget (kept lower on the dashboard) */}
-      <DailyAdviceWidget />
 
+      <DailyAdviceWidget />
     </section>
   );
 }
