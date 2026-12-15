@@ -1,0 +1,108 @@
+/* =========================================================
+   AUTHENTICATION & LOGIN SCREEN STYLES
+========================================================= */
+
+.login-screen-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 50% 30%, #151833 0%, #080c14 100%);
+  padding: 24px;
+}
+
+.auth-form-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-main);
+  border-radius: var(--radius-xl);
+  width: 100%;
+  max-width: 440px;
+  padding: 40px;
+  box-shadow: var(--shadow-md);
+}
+
+.auth-brand-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.auth-password-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.auth-password-wrap .custom-input {
+  padding-right: 64px;
+}
+
+.auth-password-toggle {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: 1px solid var(--border-main);
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.auth-password-toggle:hover {
+  color: var(--text-main);
+  border-color: var(--primary);
+}
+
+.auth-password-checklist {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  background: var(--bg-app);
+  border: 1px solid var(--border-main);
+  border-radius: 8px;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.auth-password-checklist li.met {
+  color: #10b981;
+  font-weight: 600;
+}
+
+.auth-form-alert {
+  color: #f87171;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 9px 12px;
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  border-radius: 8px;
+}
+
+.auth-form-card input:-webkit-autofill,
+.auth-form-card input:-webkit-autofill:hover,
+.auth-form-card input:-webkit-autofill:focus,
+.auth-form-card input:-webkit-autofill:active {
+  -webkit-box-shadow: 0 0 0 1000px var(--bg-input) inset;
+  box-shadow: 0 0 0 1000px var(--bg-input) inset;
+  -webkit-text-fill-color: var(--text-main);
+  caret-color: var(--text-main);
+  border-color: var(--border-main);
+  transition: background-color 5000s ease-in-out 0s;
+}
+
+@media (max-width: 480px) {
+  .login-screen-wrapper {
+    padding: 14px;
+  }
+
+  .auth-form-card {
+    padding: 24px 18px;
+  }
+}

@@ -1,0 +1,102 @@
+[
+  {
+    "id": "tip-dsa-1",
+    "category": "DSA",
+    "tip": "Understand the time and space complexity of your solution before submitting it."
+  },
+  {
+    "id": "tip-dsa-2",
+    "category": "DSA",
+    "tip": "Start every coding problem by identifying brute-force constraints, then optimize using sliding window, hashing, or binary search."
+  },
+  {
+    "id": "tip-java-1",
+    "category": "Java",
+    "tip": "Know the internal differences between ArrayList, LinkedList, HashMap, and ConcurrentHashMap for Java technical interviews."
+  },
+  {
+    "id": "tip-py-1",
+    "category": "Python",
+    "tip": "Use list comprehensions, sets, and collections.Counter in Python to write clean and efficient O(N) solutions."
+  },
+  {
+    "id": "tip-js-1",
+    "category": "JavaScript",
+    "tip": "Revise closures, event loop microtasks vs macrotasks, and Array methods like map, filter, and reduce before JS interviews."
+  },
+  {
+    "id": "tip-react-1",
+    "category": "React",
+    "tip": "Keep React state minimal and avoid storing derived values separately when useMemo can calculate them from existing state."
+  },
+  {
+    "id": "tip-react-2",
+    "category": "React",
+    "tip": "Always use unique stable IDs instead of array indexes as React list keys when items can be filtered or deleted."
+  },
+  {
+    "id": "tip-dbms-1",
+    "category": "DBMS",
+    "tip": "Revise SQL joins, indexing, ACID properties, and normalization forms (1NF to BCNF) before database interviews."
+  },
+  {
+    "id": "tip-os-1",
+    "category": "Operating Systems",
+    "tip": "Be ready to compare processes vs threads, deadlock prevention strategies, and virtual memory paging during OS rounds."
+  },
+  {
+    "id": "tip-oop-1",
+    "category": "OOP",
+    "tip": "Explain encapsulation, inheritance, polymorphism, and abstraction using real project classes instead of textbook definitions alone."
+  },
+  {
+    "id": "tip-git-1",
+    "category": "Git & GitHub",
+    "tip": "Use meaningful commit messages when uploading projects to GitHub so reviewers can follow how features evolved."
+  },
+  {
+    "id": "tip-git-2",
+    "category": "Git & GitHub",
+    "tip": "Include a clear README with setup steps, screenshots, and tech stack details on every pinned GitHub repository."
+  },
+  {
+    "id": "tip-resume-1",
+    "category": "Resume Building",
+    "tip": "Include measurable achievements in your resume instead of generic descriptions of coursework or responsibilities."
+  },
+  {
+    "id": "tip-resume-2",
+    "category": "Resume Building",
+    "tip": "Keep your student resume concise, scannable within one page, and tailored with verified project links."
+  },
+  {
+    "id": "tip-interview-1",
+    "category": "Technical Interviews",
+    "tip": "Practise explaining your coding approach aloud before technical interviews so your thought process stays easy to follow."
+  },
+  {
+    "id": "tip-interview-2",
+    "category": "Technical Interviews",
+    "tip": "Test edge cases such as empty inputs, single elements, duplicates, and negative numbers before finalizing your code."
+  },
+  {
+    "id": "tip-intern-1",
+    "category": "Internship Prep",
+    "tip": "Build two complete full-stack or frontend projects that solve real student workflows to stand out in internship shortlists."
+  },
+  {
+    "id": "tip-intern-2",
+    "category": "Internship Prep",
+    "tip": "Prepare 60-second walkthroughs of architecture decisions, bugs fixed, and testing methods used in your top project."
+  },
+  {
+    "id": "tip-code-1",
+    "category": "Best Practices",
+    "tip": "Extract repeated logic into small helper functions and validate external or localStorage inputs safely to prevent UI crashes."
+  },
+  {
+    "id": "tip-comm-1",
+    "category": "Communication",
+    "tip": "Ask clarifying questions about constraints and expected return formats before rushing into writing interview code."
+  }
+]
