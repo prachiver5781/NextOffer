@@ -1,124 +1,52 @@
-import React, { useEffect, useState, useMemo, useCallback, useContext } from "react";
+import React, { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ReactReduxContext } from "react-redux";
 import { roadmapData } from "./data/roadmapData";
-import { AuthContext } from "./context/AuthContext";
-import RoadmapTopic from "./components/roadmap/RoadmapTopic";
-import RoadmapProgress from "./components/roadmap/RoadmapProgress";
-import LearningResources from "./components/roadmap/LearningResources";
-import {
-  getActiveRoadmap,
-  setActiveRoadmap,
-  loadUserRoadmapProgress,
-  saveUserRoadmapProgress,
-  resetUserRoadmapProgress,
-  calculateRoadmapStats,
-  getPersonalizedRoadmapSuggestions
-} from "./utils/roadmapUtils";
-import { updateRoadmapProgressPercent } from "./store/slices/progressSlice";
 import "./styles/CareerDetails.css";
 
-export default function CareerDetails({ currentUser: propsUser }) {
+export default function CareerDetails() {
   const { title } = useParams();
   const careerName = title || "";
-  const auth = useContext(AuthContext);
-  const reduxCtx = useContext(ReactReduxContext);
-  const currentUser = propsUser || auth?.currentUser || null;
-  const userKey = currentUser?.id || currentUser?.email || "guest";
 
   const career = roadmapData.roleDescriptions[careerName];
   const specialization = roadmapData.specializations[careerName];
 
-  const [progressData, setProgressData] = useState(() =>
-    loadUserRoadmapProgress(currentUser, careerName)
-  );
-  const [activeCareer, setActiveCareer] = useState(() => getActiveRoadmap(currentUser));
-  const [expandedStages, setExpandedStages] = useState({ 1: true, 2: true, 5: true });
-  const [showResetConfirm, setShowResetConfirm] = useState(false);
+  const storageKey = `nextoffer-career-${encodeURIComponent(careerName)}`;
 
-  useEffect(() => {
-    setProgressData(loadUserRoadmapProgress(currentUser, careerName));
-    setActiveCareer(getActiveRoadmap(currentUser));
-  }, [userKey, careerName]);
-
-  const stats = useMemo(
-    () => calculateRoadmapStats(careerName, progressData),
-    [careerName, progressData]
-  );
-
-  useEffect(() => {
-    if (!careerName) return;
-    saveUserRoadmapProgress(currentUser, careerName, progressData);
-    if (reduxCtx?.store) {
-      reduxCtx.store.dispatch(updateRoadmapProgressPercent(stats.overallPercent));
+  const [completed, setCompleted] = useState(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem(`${storageKey}-checklist`) || "[]"
+      );
+    } catch {
+      return [];
     }
-  }, [currentUser, careerName, progressData, stats.overallPercent, reduxCtx]);
+  });
 
-  const handleStatusChange = useCallback((topicId, nextStatus) => {
-    setProgressData((prev) => ({
-      ...prev,
-      topicStatuses: {
-        ...(prev.topicStatuses || {}),
-        [topicId]: nextStatus
-      }
-    }));
-  }, []);
+  const [completedTopics, setCompletedTopics] = useState(() => {
+    try {
+      return JSON.parse(
+        localStorage.getItem(`${storageKey}-topics`) || "[]"
+      );
+    } catch {
+      return [];
+    }
+  });
 
-  const toggleTask = useCallback((id) => {
-    setProgressData((prev) => {
-      const current = Array.isArray(prev.checklist) ? prev.checklist : [];
-      const next = current.includes(id)
-        ? current.filter((item) => item !== id)
-        : [...current, id];
-      return { ...prev, checklist: next };
-    });
-  }, []);
+  const [showFoundations, setShowFoundations] = useState(true);
 
-  const handleConfirmReset = useCallback(() => {
-    const empty = resetUserRoadmapProgress(currentUser, careerName);
-    setProgressData(empty);
-    setShowResetConfirm(false);
-  }, [currentUser, careerName]);
+  useEffect(() => {
+    localStorage.setItem(
+      `${storageKey}-checklist`,
+      JSON.stringify(completed)
+    );
+  }, [storageKey, completed]);
 
-  const handleSetAsActive = useCallback(() => {
-    setActiveRoadmap(currentUser, careerName);
-    setActiveCareer(careerName);
-  }, [currentUser, careerName]);
-
-  const handleRemoveActive = useCallback(() => {
-    setActiveRoadmap(currentUser, "");
-    setActiveCareer("");
-  }, [currentUser]);
-
-  const toggleStage = useCallback((semester) => {
-    setExpandedStages((prev) => ({
-      ...prev,
-      [semester]: prev[semester] === undefined ? false : !prev[semester]
-    }));
-  }, []);
-
-  const handleContinueLearning = useCallback((nextTopic) => {
-    if (!nextTopic) return;
-    setExpandedStages((prev) => ({
-      ...prev,
-      [nextTopic.semester]: true
-    }));
-    const topicId = nextTopic.id;
-    requestAnimationFrame(() => {
-      const el = document.getElementById(`topic-${topicId}`);
-      if (el) {
-        if (typeof el.scrollIntoView === "function") {
-          el.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-        el.focus({ preventScroll: true });
-      }
-    });
-  }, []);
-
-  const suggestions = useMemo(
-    () => getPersonalizedRoadmapSuggestions(careerName, progressData, currentUser),
-    [careerName, progressData, currentUser]
-  );
+  useEffect(() => {
+    localStorage.setItem(
+      `${storageKey}-topics`,
+      JSON.stringify(completedTopics)
+    );
+  }, [storageKey, completedTopics]);
 
   if (!career || !specialization) {
     return (
@@ -126,6 +54,7 @@ export default function CareerDetails({ currentUser: propsUser }) {
         <div className="career-not-found">
           <h1>Career not found</h1>
           <p>Please select a career from the roadmap page.</p>
+
           <Link className="career-primary-button" to="/roadmap">
             Back to Career Roadmaps →
           </Link>
@@ -135,108 +64,178 @@ export default function CareerDetails({ currentUser: propsUser }) {
   }
 
   const checklist = roadmapData.placementChecklist;
-  const completedChecklist = progressData.checklist || [];
-  const topicStatuses = progressData.topicStatuses || {};
-  const isTargetCareer = activeCareer === careerName;
 
-  const renderSemester = (item) => {
-    const stageTopics = item.topics || [];
-    const stageCompleted = stageTopics.filter(
-      (t) => (topicStatuses[`${item.semester}-${t.name}`] || "Not Started") === "Completed"
-    ).length;
-    const stageTotal = stageTopics.length;
-    const stagePercent = stageTotal > 0 ? Math.round((stageCompleted / stageTotal) * 100) : 0;
-    const isExpanded = expandedStages[item.semester] ?? item.semester <= 2;
+  const progress = checklist.length
+    ? Math.round((completed.length / checklist.length) * 100)
+    : 0;
 
-    return (
-      <article className="semester-card stage-module-card" key={item.semester}>
-        <div className="stage-module-header">
-          <div className="stage-module-title-block">
-            <div className="semester-card-header" style={{ marginBottom: 4 }}>
-              <span className="semester-number">STAGE {item.semester}</span>
-              <span className="stage-topic-count">
-                {stageCompleted}/{stageTotal} topics completed ({stagePercent}%)
-              </span>
-            </div>
-            <h4 className="semester-title" style={{ margin: 0 }}>{item.title}</h4>
-          </div>
-
-          <button
-            type="button"
-            className="secondary-button stage-collapse-btn"
-            onClick={() => toggleStage(item.semester)}
-            aria-expanded={isExpanded}
-          >
-            {isExpanded ? "Collapse ↑" : "Expand ↓"}
-          </button>
-        </div>
-
-        <div className="progress-bar-track" style={{ height: 5, margin: "10px 0 8px" }}>
-          <div className="progress-bar-fill" style={{ width: `${stagePercent}%` }} />
-        </div>
-
-        {isExpanded && (
-          <div className="stage-module-body">
-            <p className="semester-goal">{item.goal}</p>
-
-            <div className="semester-prerequisite">
-              <span className="info-icon">↗</span>
-              <div>
-                <strong>Prerequisites</strong>
-                <p>{item.prerequisites}</p>
-              </div>
-            </div>
-
-            <div className="topic-list">
-              {stageTopics.map((topic, index) => {
-                const topicId = `${item.semester}-${topic.name}`;
-                return (
-                  <RoadmapTopic
-                    key={topicId}
-                    topic={{ ...topic, id: topicId }}
-                    index={index}
-                    status={topicStatuses[topicId] || "Not Started"}
-                    isNextRecommended={stats.nextTopic?.id === topicId}
-                    onChangeStatus={handleStatusChange}
-                  />
-                );
-              })}
-            </div>
-
-            <div className="semester-project">
-              <div className="project-icon">✧</div>
-              <div className="project-content">
-                <span className="content-eyebrow">STAGE PROJECT</span>
-                <h5>Semester project</h5>
-                <p>{item.project}</p>
-              </div>
-            </div>
-
-            <LearningResources resources={item.resources} />
-          </div>
-        )}
-      </article>
+  const toggleTask = (id) => {
+    setCompleted((previous) =>
+      previous.includes(id)
+        ? previous.filter((item) => item !== id)
+        : [...previous, id]
     );
   };
 
-  return (
-    <main className="career-details">
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10 }}>
-        <Link className="back-link" to="/roadmap">
-          ← All Career Roadmaps
-        </Link>
+  const allTopics = [
+    ...roadmapData.foundations,
+    ...specialization,
+  ].flatMap((semesterItem) =>
+    semesterItem.topics.map((topic) => ({
+      id: `${semesterItem.semester}-${topic.name}`,
+      name: topic.name,
+    }))
+  );
 
-        <button
-          type="button"
-          className={isTargetCareer ? "btn-secondary-dark" : "btn-primary-gradient"}
-          onClick={isTargetCareer ? handleRemoveActive : handleSetAsActive}
-        >
-          {isTargetCareer ? "Remove Target ×" : "Set as Target ◎"}
-        </button>
+  const completedTopicCount = allTopics.filter((topic) =>
+    completedTopics.includes(topic.id)
+  ).length;
+
+  const topicProgress = allTopics.length
+    ? Math.round((completedTopicCount / allTopics.length) * 100)
+    : 0;
+
+  const toggleTopic = (id) => {
+    setCompletedTopics((previous) =>
+      previous.includes(id)
+        ? previous.filter((item) => item !== id)
+        : [...previous, id]
+    );
+  };
+
+  const renderSemester = (item) => (
+    <article className="semester-card" key={item.semester}>
+      <div className="semester-card-header">
+        <span className="semester-number">
+          SEMESTER {item.semester}
+        </span>
+
+        <span className="semester-status">Learning path</span>
       </div>
 
+      <h4 className="semester-title">{item.title}</h4>
+
+      <p className="semester-goal">{item.goal}</p>
+
+      <div className="semester-prerequisite">
+        <span className="info-icon">↗</span>
+
+        <div>
+          <strong>Prerequisites</strong>
+          <p>{item.prerequisites}</p>
+        </div>
+      </div>
+
+      <div className="semester-content-section">
+        <div className="subsection-heading">
+          <span className="subsection-icon">01</span>
+
+          <div>
+            <h5>Topics to learn</h5>
+            <p>Understand the concepts and practise as you go.</p>
+          </div>
+        </div>
+
+        <div className="topic-list">
+          {item.topics.map((topic, index) => {
+            const topicId = `${item.semester}-${topic.name}`;
+            const isCompleted = completedTopics.includes(topicId);
+
+            return (
+              <article
+                className={`topic-item ${
+                  isCompleted ? "topic-completed" : ""
+                }`}
+                key={topicId}
+              >
+                <div className="topic-number">
+                  {String(index + 1).padStart(2, "0")}
+                </div>
+
+                <div className="topic-content">
+                  <h5>{topic.name}</h5>
+
+                  <p className="topic-explanation">{topic.why}</p>
+
+                  <div className="practice-box">
+                    <span className="practice-label">✦ TRY IT</span>
+                    <p>{topic.practice}</p>
+                  </div>
+                </div>
+
+                <label
+                  className="topic-completion"
+                  title={
+                    isCompleted
+                      ? "Completed"
+                      : "Mark as completed"
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    checked={isCompleted}
+                    onChange={() => toggleTopic(topicId)}
+                    aria-label={`Mark ${topic.name} as completed`}
+                  />
+                </label>
+              </article>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="semester-project">
+        <div className="project-icon">✧</div>
+
+        <div className="project-content">
+          <span className="content-eyebrow">
+            PUT IT INTO PRACTICE
+          </span>
+
+          <h5>Semester project</h5>
+          <p>{item.project}</p>
+        </div>
+      </div>
+
+      <div className="semester-content-section resources-section">
+        <div className="subsection-heading">
+          <span className="subsection-icon">02</span>
+
+          <div>
+            <h5>Learning resources</h5>
+            <p>Explore these resources to learn in greater depth.</p>
+          </div>
+        </div>
+
+        <div className="resource-list">
+          {item.resources.map((resource) => (
+            <a
+              className="resource-link"
+              href={resource.url}
+              target="_blank"
+              rel="noreferrer"
+              key={resource.url}
+            >
+              <span className="resource-icon">↗</span>
+              <span>{resource.label}</span>
+              <span className="resource-arrow">→</span>
+            </a>
+          ))}
+        </div>
+      </div>
+    </article>
+  );
+
+  return (
+    <main className="career-details">
+      <Link className="back-link" to="/roadmap">
+        ← All Career Roadmaps
+      </Link>
+
+      {/* Career overview */}
       <header className="career-details-header">
         <div className="header-glow" />
+
         <p className="career-eyebrow">
           <span className="eyebrow-dot" />
           NEXTOFFER CAREER PLANNER
@@ -244,6 +243,7 @@ export default function CareerDetails({ currentUser: propsUser }) {
 
         <div className="career-title">
           <span className="career-icon-large">{career.icon}</span>
+
           <div>
             <p className="career-title-label">YOUR CAREER PATH</p>
             <h1>{careerName}</h1>
@@ -254,13 +254,15 @@ export default function CareerDetails({ currentUser: propsUser }) {
 
         <div className="career-fit">
           <span className="fit-icon">✦</span>
+
           <div>
             <strong>Is this career for you?</strong>
             <p>{career.fit}</p>
           </div>
         </div>
 
-        <p className="career-skills-heading">SKILLS YOU&apos;LL BUILD</p>
+        <p className="career-skills-heading">SKILLS YOU'LL BUILD</p>
+
         <div className="skill-chips">
           {career.skills.map((skill) => (
             <span key={skill}>{skill}</span>
@@ -268,88 +270,146 @@ export default function CareerDetails({ currentUser: propsUser }) {
         </div>
       </header>
 
-      <RoadmapProgress
-        stats={stats}
-        suggestions={suggestions}
-        onContinueLearning={handleContinueLearning}
-        onResetRequest={() => setShowResetConfirm(true)}
-      />
+      {/* Topic completion progress */}
+      <section className="roadmap-progress-card">
+        <div>
+          <p className="career-eyebrow">YOUR PROGRESS</p>
+          <h2>Topic completion</h2>
 
+          <p>
+            {completedTopicCount} of {allTopics.length} topics marked
+            complete
+          </p>
+        </div>
+
+        <strong>{topicProgress}%</strong>
+
+        <div className="roadmap-progress-track">
+          <span style={{ width: `${topicProgress}%` }} />
+        </div>
+      </section>
+
+      {/* Main roadmap */}
       <section className="learning-section">
         <div className="section-heading">
           <div>
-            <p className="career-eyebrow">STAGE-BY-STAGE MODULES</p>
-            <h2>Structured Learning Stages</h2>
+            <p className="career-eyebrow">YOUR LEARNING JOURNEY</p>
+
+            <h2>Your Personalized Learning Roadmap</h2>
+
             <p className="section-description">
-              Expand any learning stage to update topic statuses and access resources.
+              Follow a structured, semester-wise learning plan
+              designed around your chosen career. Learn the
+              fundamentals, practise your skills, build projects,
+              and prepare for placements—all in one place.
             </p>
           </div>
-          <span className="journey-badge">✧ 8 Learning Stages</span>
+
+          <span className="journey-badge">
+            ✧ 8-semester journey
+          </span>
         </div>
 
+        {/* Common foundations */}
         <section className="roadmap-group">
           <div className="roadmap-group-heading">
             <div className="group-icon">01</div>
+
             <div className="group-heading-copy">
               <h3>Common Foundations</h3>
-              <p>Stages 1–4 · Core computer science &amp; programming foundations</p>
+              <p>Semesters 1–4 · Build your core technical skills</p>
             </div>
+
+            <button
+              className="secondary-button"
+              onClick={() =>
+                setShowFoundations((value) => !value)
+              }
+              aria-expanded={showFoundations}
+            >
+              {showFoundations ? "Hide ↑" : "Show ↓"}
+            </button>
           </div>
-          <div className="semester-list">
-            {roadmapData.foundations.map(renderSemester)}
-          </div>
+
+          {showFoundations && (
+            <div className="semester-list">
+              {roadmapData.foundations.map(renderSemester)}
+            </div>
+          )}
         </section>
 
+        {/* Career specialization */}
         <section className="roadmap-group specialization-section">
           <div className="roadmap-group-heading">
             <div className="group-icon">02</div>
+
             <div className="group-heading-copy">
               <h3>Career Specialization</h3>
-              <p>Stages 5–8 · Role-focused depth for {careerName}</p>
+              <p>Semesters 5–8 · Focus on {careerName}</p>
             </div>
           </div>
+
+          <p className="group-introduction">
+            Apply your fundamentals to role-specific tools,
+            advanced concepts, and practical projects.
+          </p>
+
           <div className="semester-list">
             {specialization.map(renderSemester)}
           </div>
         </section>
       </section>
 
+      {/* Placement checklist */}
       <section className="placement-section">
         <div className="placement-header">
           <div className="placement-icon">✓</div>
+
           <div>
-            <p className="career-eyebrow">FINAL PREPARATION CHECKLIST</p>
+            <p className="career-eyebrow">YOUR NEXT BIG STEP</p>
             <h2>Placement Checklist</h2>
-            <p>Track key readiness milestones toward internships and interviews.</p>
+
+            <p>
+              Track your preparation as you work towards
+              internships and job opportunities.
+            </p>
           </div>
         </div>
 
         <div className="checklist-progress">
           <div className="progress-label-row">
-            <span>Checklist progress</span>
-            <strong>{stats.checklistPercent}%</strong>
+            <span>Your progress</span>
+            <strong>{progress}%</strong>
           </div>
+
           <div
             className="progress-track"
             role="progressbar"
-            aria-valuenow={stats.checklistPercent}
+            aria-valuenow={progress}
             aria-valuemin={0}
             aria-valuemax={100}
             aria-label="Placement checklist progress"
           >
-            <div className="progress-fill" style={{ width: `${stats.checklistPercent}%` }} />
+            <div
+              className="progress-fill"
+              style={{ width: `${progress}%` }}
+            />
           </div>
+
           <p className="progress-caption">
-            {completedChecklist.length} of {checklist.length} tasks completed
+            {completed.length} of {checklist.length} tasks completed
           </p>
         </div>
 
         <div className="placement-task-list">
           {checklist.map((task) => {
-            const isCompleted = completedChecklist.includes(task.id);
+            const isCompleted = completed.includes(task.id);
+
             return (
               <label
-                className={`placement-task ${isCompleted ? "is-completed" : ""}`}
+                className={`placement-task ${
+                  isCompleted ? "is-completed" : ""
+                }`}
                 key={task.id}
               >
                 <input
@@ -357,59 +417,46 @@ export default function CareerDetails({ currentUser: propsUser }) {
                   checked={isCompleted}
                   onChange={() => toggleTask(task.id)}
                 />
-                <span className="custom-checkbox">{isCompleted ? "✓" : ""}</span>
+
+                <span className="custom-checkbox">
+                  {isCompleted ? "✓" : ""}
+                </span>
+
                 <span className="placement-task-content">
                   <strong>{task.title}</strong>
                   <small>{task.detail}</small>
                 </span>
-                <span className="task-status">{isCompleted ? "Completed" : "To do"}</span>
+
+                <span className="task-status">
+                  {isCompleted ? "Completed" : "To do"}
+                </span>
               </label>
             );
           })}
         </div>
       </section>
 
-      {showResetConfirm && (
-        <div
-          className="modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Confirm Roadmap Reset"
-        >
-          <div className="modal-dialog-card">
-            <h3 style={{ margin: "0 0 8px" }}>Reset {careerName} Roadmap?</h3>
-            <p style={{ fontSize: 13.5, color: "var(--text-muted)", lineHeight: 1.5 }}>
-              This will clear all topic statuses and placement checklist progress for <strong>{careerName}</strong>.
-            </p>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 18 }}>
-              <button
-                type="button"
-                className="btn-secondary-dark"
-                onClick={() => setShowResetConfirm(false)}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                className="btn-primary-gradient"
-                onClick={handleConfirmReset}
-              >
-                Confirm Reset
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
+      {/* Footer */}
       <footer className="career-details-footer">
         <div className="footer-brand-area">
           <span className="footer-brand">NextOffer</span>
-          <p>Your next opportunity starts with what you learn today.</p>
+
+          <p>
+            Your next opportunity starts with what you learn today.
+          </p>
         </div>
+
         <div className="footer-links">
           <Link to="/roadmap">← Explore another career</Link>
-          <a className="external-roadmap-link" href="https://roadmap.sh/" target="_blank" rel="noopener noreferrer">
-            Explore more roadmaps <span aria-hidden="true"> ↗</span>
+
+          <a
+            className="external-roadmap-link"
+            href="https://roadmap.sh/"
+            target="_blank"
+            rel="noreferrer"
+          >
+            Explore more roadmaps
+            <span aria-hidden="true"> ↗</span>
           </a>
         </div>
       </footer>

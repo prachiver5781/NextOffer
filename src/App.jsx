@@ -1,11 +1,12 @@
-// Main application router and state wrapper for NextOffer
+// Main Application Component - NextOffer
+// Designed for B.Tech CSE Project Evaluation II
+// Demonstrates:
+// 1. Multi-Page SPA Navigation Architecture with React Router v6
+// 2. Global State Architecture using React Context API (<AuthProvider>)
+// 3. Protected Route access control and session management
 
-import React, { Suspense, useContext, useEffect } from "react";
+import React from "react";
 import { Routes, Route, Navigate } from "react-router-dom";
-import { Provider, ReactReduxContext } from "react-redux";
-import store from "./store/store";
-import { hydrateGoalsForUser, clearGoalsState } from "./store/slices/goalsSlice";
-import { syncProgressFromUser, resetProgressState } from "./store/slices/progressSlice";
 
 // Global Context Provider
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -14,62 +15,29 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import Layout from "./Layout";
 import Login from "./Login";
 import ProtectedRoute from "./ProtectedRoute";
-import ErrorBoundary from "./components/ErrorBoundary";
-import NotFound from "./pages/NotFound";
+import Dashboard from "./Dashboard";
+import Library from "./Library";
+import Practice from "./Practice";
+import Roadmap from "./Roadmap";
+import CareerDetails from "./CareerDetails";
+import MockInterview from "./MockInterview";
+import Submissions from "./Submissions";
+import Profile from "./Profile";
+import Resume from "./Resume";
+import Settings from "./Settings";
+import QuickNotes from "./QuickNotes";
 
-// Lazy-loaded Route Pages for Code Splitting
-const Dashboard = React.lazy(() => import("./Dashboard"));
-const Library = React.lazy(() => import("./Library"));
-const Practice = React.lazy(() => import("./Practice"));
-const Roadmap = React.lazy(() => import("./Roadmap"));
-const CareerDetails = React.lazy(() => import("./CareerDetails"));
-const MockInterview = React.lazy(() => import("./MockInterview"));
-const Submissions = React.lazy(() => import("./Submissions"));
-const Settings = React.lazy(() => import("./Settings"));
-const QuickNotes = React.lazy(() => import("./QuickNotes"));
-const Profile = React.lazy(() => import("./Profile"));
-const Resume = React.lazy(() => import("./Resume"));
-
-function ModuleSuspense({ title, children }) {
-  return (
-    <ErrorBoundary title={`Unable to load ${title}`}>
-      <Suspense
-        fallback={
-          <div className="dashboard-panel-card" role="status" style={{ padding: "32px", textAlign: "center" }}>
-            <p style={{ margin: 0, fontWeight: 600, color: "var(--text-muted)" }}>
-              Loading {title}...
-            </p>
-          </div>
-        }
-      >
-        {children}
-      </Suspense>
-    </ErrorBoundary>
-  );
-}
-
-// Inner router component that consumes AuthContext & synchronizes Redux user slices
+// Inner router component that consumes the AuthContext
 function AppRoutes() {
   const {
     currentUser,
     updateUser,
+    login,
+    signup,
     logout,
     theme,
     toggleTheme
   } = useAuth();
-  const reduxCtx = useContext(ReactReduxContext);
-
-  useEffect(() => {
-    const appStore = reduxCtx?.store;
-    if (!appStore) return;
-    if (currentUser) {
-      appStore.dispatch(hydrateGoalsForUser({ user: currentUser }));
-      appStore.dispatch(syncProgressFromUser({ user: currentUser }));
-    } else {
-      appStore.dispatch(clearGoalsState());
-      appStore.dispatch(resetProgressState());
-    }
-  }, [currentUser, reduxCtx]);
 
   return (
     <Routes>
@@ -108,127 +76,62 @@ function AppRoutes() {
         <Route element={<ProtectedRoute currentUser={currentUser} />}>
           <Route
             path="dashboard"
-            element={
-              <ModuleSuspense title="Dashboard">
-                <Dashboard currentUser={currentUser} updateUser={updateUser} />
-              </ModuleSuspense>
-            }
+            element={<Dashboard currentUser={currentUser} updateUser={updateUser} />}
           />
           <Route
             path="topics"
-            element={
-              <ModuleSuspense title="Practice Library">
-                <Library currentUser={currentUser} updateUser={updateUser} />
-              </ModuleSuspense>
-            }
+            element={<Library currentUser={currentUser} updateUser={updateUser} />}
           />
           <Route
             path="topics/:topicId"
-            element={
-              <ModuleSuspense title="Coding Practice">
-                <Practice currentUser={currentUser} updateUser={updateUser} />
-              </ModuleSuspense>
-            }
+            element={<Practice currentUser={currentUser} updateUser={updateUser} />}
           />
           <Route
             path="submissions"
-            element={
-              <ModuleSuspense title="Submissions">
-                <Submissions currentUser={currentUser} />
-              </ModuleSuspense>
-            }
+            element={<Submissions currentUser={currentUser} />}
           />
-          <Route path="progress-hub" element={<Navigate to="/submissions" replace />} />
-          <Route
-            path="roadmap"
-            element={
-              <ModuleSuspense title="Career Roadmap">
-                <Roadmap currentUser={currentUser} />
-              </ModuleSuspense>
-            }
-          />
+          <Route path="roadmap" element={<Roadmap />} />
           <Route
             path="mock-interview"
-            element={
-              <ModuleSuspense title="Mock Interview">
-                <MockInterview currentUser={currentUser} />
-              </ModuleSuspense>
-            }
+            element={<MockInterview currentUser={currentUser} />}
           />
           {/* Keep the previous URL working for saved links. */}
           <Route path="mock" element={<Navigate to="/mock-interview" replace />} />
-          <Route
-            path="notes"
-            element={
-              <ModuleSuspense title="Quick Notes">
-                <QuickNotes currentUser={currentUser} />
-              </ModuleSuspense>
-            }
-          />
+          <Route path="notes" element={<QuickNotes currentUser={currentUser} />} />
           <Route path="quick-notes" element={<Navigate to="/notes" replace />} />
-          <Route
-            path="careers/:title"
-            element={
-              <ModuleSuspense title="Roadmap Details">
-                <CareerDetails currentUser={currentUser} />
-              </ModuleSuspense>
-            }
-          />
+          <Route path="careers/:title" element={<CareerDetails />} />
           <Route
             path="profile"
-            element={
-              <ModuleSuspense title="Profile">
-                <Profile currentUser={currentUser} updateUser={updateUser} />
-              </ModuleSuspense>
-            }
+            element={<Profile currentUser={currentUser} updateUser={updateUser} />}
           />
-          <Route
-            path="settings"
-            element={
-              <ModuleSuspense title="Settings">
-                <Settings theme={theme} toggleTheme={toggleTheme} />
-              </ModuleSuspense>
-            }
-          />
+          <Route path="settings" element={<Settings theme={theme} toggleTheme={toggleTheme} />} />
           <Route
             path="projects"
-            element={
-              <ModuleSuspense title="Projects & Resume">
-                <Resume currentUser={currentUser} updateUser={updateUser} />
-              </ModuleSuspense>
-            }
+            element={<Resume currentUser={currentUser} updateUser={updateUser} />}
           />
           <Route
             path="resume"
-            element={
-              <ModuleSuspense title="Resume Builder">
-                <Resume currentUser={currentUser} updateUser={updateUser} />
-              </ModuleSuspense>
-            }
+            element={<Resume currentUser={currentUser} updateUser={updateUser} />}
           />
         </Route>
-      </Route>
 
-      {/* Custom 404 Catch-All Route */}
-      <Route path="*" element={<NotFound />} />
+        {/* Fallback Catch-All Route */}
+        <Route
+          path="*"
+          element={<Navigate to={currentUser ? "/dashboard" : "/login"} replace />}
+        />
+      </Route>
     </Routes>
   );
 }
 
-// Root export wrapping AppRoutes in AuthProvider (and default Redux Provider when standalone)
+// Root export wrapping AppRoutes in AuthProvider Context
 export default function App() {
-  const existingRedux = useContext(ReactReduxContext);
-  const content = (
+  return (
     <AuthProvider>
       <AppRoutes />
     </AuthProvider>
   );
-
-  if (existingRedux?.store) {
-    return content;
-  }
-
-  return <Provider store={store}>{content}</Provider>;
 }
 
 // Re-export common inputs & validation for backward compatibility
