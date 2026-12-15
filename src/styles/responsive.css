@@ -113,25 +113,8 @@
     gap: 16px;
   }
 
-  .topbar-header {
-    height: auto;
-    min-height: 62px;
-    flex-wrap: wrap;
-    gap: 10px;
-    padding: 10px 16px;
-  }
-
-  .topbar-right {
-    flex: 1;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 10px;
-  }
-
   .topbar-search-box {
-    order: 3;
-    flex: 1 0 100%;
-    width: 100%;
+    display: none;
   }
 }
 
@@ -166,20 +149,4 @@
   .page-container { padding: 14px 10px; }
   .recent-learning-grid { grid-template-columns: minmax(0, 1fr); }
   .auth-form-card { max-width: 100%; }
-  .topic-filters-bar > select { max-width: 100% !important; }
-  .pagination-btn, .pagination-page-btn { min-height: 38px; }
-}
-
-.main-content-wrapper,
-.page-container {
-  overflow-x: clip;
-}
-
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--cyan);
-  outline-offset: 2px;
 }

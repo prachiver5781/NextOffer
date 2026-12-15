@@ -33,7 +33,7 @@ export default function ProfessionalLinksBar({ links = {}, onEditClick, classNam
           display: "inline-flex",
           alignItems: "center",
           gap: "8px",
-          background: "var(--bg-surface-elevated)",
+          background: "rgba(255, 255, 255, 0.04)",
           border: "1px dashed var(--border-main)",
           padding: "6px 14px",
           borderRadius: "var(--radius-full)",
