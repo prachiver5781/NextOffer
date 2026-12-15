@@ -1,25 +1,81 @@
 // Layout Component
 // Main shell containing the persistent Sidebar, Topbar navigation, Breadcrumbs, and Notifications
 
-import React, { useState, useMemo } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import React, { useState, useMemo, useRef, useEffect } from "react";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { calculateStreak, useTimeTracker } from "./hooks";
+import { topics as topicModules } from "./data/topics";
+
+const GLOBAL_SEARCH_ITEMS = [
+  { label: "Dashboard", category: "Workspace", path: "/dashboard" },
+  { label: "Career Roadmaps", category: "Roadmap", path: "/roadmap" },
+  { label: "Frontend Developer Roadmap", category: "Roadmap", path: "/careers/Frontend%20Developer" },
+  { label: "Backend Developer Roadmap", category: "Roadmap", path: "/careers/Backend%20Developer" },
+  { label: "Software Engineer Roadmap", category: "Roadmap", path: "/careers/Software%20Engineer" },
+  { label: "AI/ML Engineer Roadmap", category: "Roadmap", path: "/careers/AI%2FML%20Engineer" },
+  { label: "Practice Library & Coding Questions", category: "Practice", path: "/topics" },
+  { label: "Mock Interview Simulation", category: "Interview", path: "/mock-interview" },
+  { label: "Submissions & Activity History", category: "Submissions", path: "/submissions" },
+  { label: "Projects & Resume Builder", category: "Resume", path: "/projects" },
+  { label: "Quick Notes & Revision", category: "Notes", path: "/notes" },
+  { label: "Student Profile & Skills", category: "Profile", path: "/profile" },
+  { label: "Settings & Learning Preferences", category: "Settings", path: "/settings" },
+  ...topicModules.map((t) => ({
+    label: `${t.title} (${t.questions?.length || 0} problems)`,
+    category: "Topic",
+    path: `/topics/${t.id}`
+  }))
+];
 
 export default function Layout({ currentUser, onLogout }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const userKey = currentUser?.id || currentUser?.email || "guest";
   useTimeTracker(userKey);
-  
-  // Search bar input state
+
   const [searchQuery, setSearchQuery] = useState("");
-  // Notification dropdown open state
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
-  // Toast notification message popup
+  const [searchFocused, setSearchFocused] = useState(false);
   const [toastMessage, setToastMessage] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const searchBoxRef = useRef(null);
 
-  // Calculate current streak
   const streak = calculateStreak(currentUser?.activeDates || []);
+
+  useEffect(() => {
+    const handleOutsideClick = (event) => {
+      if (searchBoxRef.current && !searchBoxRef.current.contains(event.target)) {
+        setSearchFocused(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, []);
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    return GLOBAL_SEARCH_ITEMS.filter(
+      (item) =>
+        item.label.toLowerCase().includes(q) ||
+        item.category.toLowerCase().includes(q)
+    ).slice(0, 6);
+  }, [searchQuery]);
+
+  const handleSelectSearchResult = (path) => {
+    setSearchFocused(false);
+    setSearchQuery("");
+    navigate(path);
+  };
+
+  const handleSearchSubmit = (event) => {
+    event.preventDefault();
+    if (searchResults.length > 0) {
+      handleSelectSearchResult(searchResults[0].path);
+    } else if (searchQuery.trim()) {
+      setSearchFocused(false);
+      navigate("/topics");
+    }
+  };
 
   // Helper to show a temporary toast message
   const showToast = (msg) => {
@@ -44,9 +100,9 @@ export default function Layout({ currentUser, onLogout }) {
   } else if (currentPath.includes("topics")) {
     breadcrumbLabel = "PRACTICE LIBRARY";
     pageTitle = "Practice Library";
-  } else if (currentPath.includes("submissions")) {
+  } else if (currentPath.includes("submissions") || currentPath.includes("progress-hub")) {
     breadcrumbLabel = "SUBMISSIONS";
-    pageTitle = "Submitted Solutions";
+    pageTitle = "Submissions";
   } else if (currentPath.includes("roadmap")) {
     breadcrumbLabel = "ROADMAP";
     pageTitle = "Learning Roadmap";
@@ -102,30 +158,50 @@ export default function Layout({ currentUser, onLogout }) {
           aria-label="Close navigation menu"
           onClick={() => setMobileMenuOpen(false)}
         >✕</button>
-        <nav className="sidebar-nav" onClick={(event) => {
-          if (event.target.closest("a")) setMobileMenuOpen(false);
-        }}>
+        <nav
+          className="sidebar-nav"
+          aria-label="Main navigation"
+          onClick={(event) => {
+            if (event.target.closest("a")) setMobileMenuOpen(false);
+          }}
+        >
           <NavLink
             className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
             to="/dashboard"
           >
-            <span className="nav-icon">📊</span>
+            <span className="nav-icon" aria-hidden="true">📊</span>
             <span>Dashboard</span>
+          </NavLink>
+
+          <NavLink
+            className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
+            to="/roadmap"
+          >
+            <span className="nav-icon" aria-hidden="true">🗺️</span>
+            <span>Roadmap</span>
           </NavLink>
 
           <NavLink
             className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
             to="/topics"
           >
-            <span className="nav-icon">📚</span>
+            <span className="nav-icon" aria-hidden="true">📚</span>
             <span>Practice Library</span>
+          </NavLink>
+
+          <NavLink
+            className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
+            to="/mock-interview"
+          >
+            <span className="nav-icon" aria-hidden="true">🎤</span>
+            <span>Mock Interview</span>
           </NavLink>
 
           <NavLink
             className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
             to="/submissions"
           >
-            <span className="nav-icon">📝</span>
+            <span className="nav-icon" aria-hidden="true">📝</span>
             <span>Submissions</span>
           </NavLink>
 
@@ -133,31 +209,15 @@ export default function Layout({ currentUser, onLogout }) {
             className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
             to="/projects"
           >
-            <span className="nav-icon">📁</span>
+            <span className="nav-icon" aria-hidden="true">📁</span>
             <span>Projects & Resume</span>
-          </NavLink>
-
-          <NavLink
-            className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
-            to="/roadmap"
-          >
-            <span className="nav-icon">🗺️</span>
-            <span>Roadmap</span>
-          </NavLink>
-
-          <NavLink
-            className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
-            to="/mock-interview"
-          >
-            <span className="nav-icon">🎤</span>
-            <span>Mock Interview</span>
           </NavLink>
 
           <NavLink
             className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
             to="/notes"
           >
-            <span className="nav-icon">💡</span>
+            <span className="nav-icon" aria-hidden="true">💡</span>
             <span>Quick Notes</span>
           </NavLink>
 
@@ -165,7 +225,7 @@ export default function Layout({ currentUser, onLogout }) {
             className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
             to="/profile"
           >
-            <span className="nav-icon">👤</span>
+            <span className="nav-icon" aria-hidden="true">👤</span>
             <span>Profile</span>
           </NavLink>
 
@@ -173,7 +233,7 @@ export default function Layout({ currentUser, onLogout }) {
             className={({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`}
             to="/settings"
           >
-            <span className="nav-icon">⚙️</span>
+            <span className="nav-icon" aria-hidden="true">⚙️</span>
             <span>Settings</span>
           </NavLink>
         </nav>
@@ -227,17 +287,60 @@ export default function Layout({ currentUser, onLogout }) {
               <span>{streak} {streak === 1 ? "Day" : "Days"}</span>
             </div>
 
-            {/* Quick search input */}
-            <div className="topbar-search-box">
-              <span>🔍</span>
+            {/* Global search bar */}
+            <form
+              ref={searchBoxRef}
+              className="topbar-search-box"
+              role="search"
+              onSubmit={handleSearchSubmit}
+            >
+              <button
+                type="submit"
+                className="topbar-search-icon-btn"
+                aria-label="Submit search"
+              >
+                🔍
+              </button>
               <input
-                type="text"
-                placeholder="Search topics, questions..."
+                type="search"
+                aria-label="Search topics, questions, and resources"
+                placeholder="Search topics, questions, and resources..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => setSearchFocused(true)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") {
+                    setSearchFocused(false);
+                    setSearchQuery("");
+                  }
+                }}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setSearchFocused(true);
+                }}
               />
-              <span className="search-shortcut">⌘K</span>
-            </div>
+
+              {searchFocused && searchQuery.trim() && (
+                <div className="topbar-search-dropdown" role="listbox" aria-label="Search results">
+                  {searchResults.length === 0 ? (
+                    <div className="topbar-search-empty">
+                      No direct matches. Press Enter to browse Practice Library.
+                    </div>
+                  ) : (
+                    searchResults.map((item) => (
+                      <button
+                        key={`${item.path}-${item.label}`}
+                        type="button"
+                        className="topbar-search-result"
+                        onClick={() => handleSelectSearchResult(item.path)}
+                      >
+                        <span className="topbar-search-result-label">{item.label}</span>
+                        <span className="topbar-search-result-cat">{item.category}</span>
+                      </button>
+                    ))
+                  )}
+                </div>
+              )}
+            </form>
 
             {/* Profile Avatar Icon */}
             <Link to="/profile" className="topbar-avatar" title="View Profile">
