@@ -28,7 +28,11 @@ The Practice workspace can run JavaScript, Python, and Java using the remote Pis
 
 The application displays the output and execution/compilation errors, but it does not automatically grade a challenge against hidden test cases. Successful execution means the program ran with exit code 0, not necessarily that the algorithm is correct.
 <<<<<<< HEAD
+<<<<<<< HEAD
 Verified by Ruhani (ruhani branch) for Final Evaluation
 =======
 - Verified by Mannat Sharma (`mannat` branch) for Final Evaluation
 >>>>>>> origin/mannat
+=======
+Verified by Vanshika Goel (vanshika branch) for Final Evaluation
+>>>>>>> origin/vanshika
